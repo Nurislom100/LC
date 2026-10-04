@@ -1,0 +1,73 @@
+{% if is_paginated %}
+<style>
+  .pg-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 1px solid #eff2f5;
+  }
+  .pg-info { color: #7e8299; font-size: 14px; }
+  .pg-info b { color: #181c32; }
+  .pg-list { display: flex; align-items: center; gap: 6px; list-style: none; margin: 0; padding: 0; }
+  .pg-list a, .pg-list span {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 36px;
+    height: 36px;
+    padding: 0 10px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    color: #5e6278;
+    background: #f5f8fa;
+    transition: all .15s ease;
+  }
+  .pg-list a:hover { background: #e1f0ff; color: #009ef7; }
+  .pg-list .pg-active span { background: #009ef7; color: #fff; }
+  .pg-list .pg-disabled span { opacity: .4; cursor: not-allowed; }
+  .pg-list .pg-dots span { background: transparent; min-width: 20px; padding: 0; }
+</style>
+
+<div class="pg-wrap">
+  <div class="pg-info">
+    <b>{{ page_obj.start_index }}</b> - <b>{{ page_obj.end_index }}</b> / <b>{{ page_obj.paginator.count }}</b>
+  </div>
+
+  <ul class="pg-list">
+
+    {# Oldingi #}
+    {% if page_obj.has_previous %}
+      <li><a href="?page={{ page_obj.previous_page_number }}{% for k, v in request.GET.items %}{% if k != 'page' %}&{{ k }}={{ v|urlencode }}{% endif %}{% endfor %}">&lsaquo;</a></li>
+    {% else %}
+      <li class="pg-disabled"><span>&lsaquo;</span></li>
+    {% endif %}
+
+    {# Raqamlar #}
+    {% for num in page_obj.paginator.page_range %}
+      {% if num == page_obj.number %}
+        <li class="pg-active"><span>{{ num }}</span></li>
+      {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+        <li><a href="?page={{ num }}{% for k, v in request.GET.items %}{% if k != 'page' %}&{{ k }}={{ v|urlencode }}{% endif %}{% endfor %}">{{ num }}</a></li>
+      {% elif num == 1 or num == page_obj.paginator.num_pages %}
+        <li><a href="?page={{ num }}{% for k, v in request.GET.items %}{% if k != 'page' %}&{{ k }}={{ v|urlencode }}{% endif %}{% endfor %}">{{ num }}</a></li>
+      {% elif num == page_obj.number|add:'-3' or num == page_obj.number|add:'3' %}
+        <li class="pg-dots"><span>...</span></li>
+      {% endif %}
+    {% endfor %}
+
+    {# Keyingi #}
+    {% if page_obj.has_next %}
+      <li><a href="?page={{ page_obj.next_page_number }}{% for k, v in request.GET.items %}{% if k != 'page' %}&{{ k }}={{ v|urlencode }}{% endif %}{% endfor %}">&rsaquo;</a></li>
+    {% else %}
+      <li class="pg-disabled"><span>&rsaquo;</span></li>
+    {% endif %}
+
+  </ul>
+</div>
+{% endif %}

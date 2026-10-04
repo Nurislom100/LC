@@ -258,28 +258,204 @@
     #exampleModalCenter .card-body { padding: 32px 24px; }
     #exampleModalCenter .modal-footer { border-top: 1px solid #f0f0f0; justify-content: center; }
     #exampleModalCenter .btn-light-primary { border-radius: 10px; padding: 8px 24px; font-weight: 600; }
+
+    /* ============================================================
+       ADMIN PANEL TUGMASI VA MODALI
+       (faqat admin-* klasslari, yuqoridagi stillarga tegmaydi)
+       ============================================================ */
+    .admin-lock-btn {
+        position: absolute;
+        top: 20px;
+        right: 20px;
+        z-index: 5;
+        width: 42px;
+        height: 42px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 12px;
+        border: 1px solid rgba(5, 150, 105, 0.18);
+        background: rgba(255, 255, 255, 0.7);
+        backdrop-filter: blur(6px);
+        color: #6b7280;
+        cursor: pointer;
+        padding: 0;
+        transition: all 0.2s ease;
+    }
+
+    .admin-lock-btn:hover {
+        background: #fff;
+        color: #059669;
+        border-color: #10b981;
+        box-shadow: 0 6px 16px rgba(5, 150, 105, 0.2);
+        transform: translateY(-1px);
+    }
+
+    .admin-lock-btn svg { width: 19px; height: 19px; }
+
+    .admin-modal-overlay {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(17, 24, 39, 0.55);
+        backdrop-filter: blur(3px);
+        z-index: 3000;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+    }
+
+    .admin-modal-overlay.active { display: flex; }
+
+    .admin-modal {
+        position: relative;
+        background: #fff;
+        border-radius: 18px;
+        padding: 32px 28px 26px;
+        width: 100%;
+        max-width: 360px;
+        box-shadow: 0 25px 60px rgba(0, 0, 0, 0.3);
+        animation: adminModalIn 0.22s ease;
+    }
+
+    @keyframes adminModalIn {
+        from { opacity: 0; transform: translateY(12px) scale(0.97); }
+        to { opacity: 1; transform: none; }
+    }
+
+    .admin-modal-close {
+        position: absolute;
+        top: 12px;
+        right: 12px;
+        width: 30px;
+        height: 30px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: none;
+        border-radius: 8px;
+        background: transparent;
+        color: #9ca3af;
+        cursor: pointer;
+        font-size: 20px;
+        line-height: 1;
+        transition: all 0.15s ease;
+    }
+
+    .admin-modal-close:hover { background: #f3f4f6; color: #374151; }
+
+    .admin-modal-icon {
+        width: 52px;
+        height: 52px;
+        margin: 0 auto 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 14px;
+        background: #d1fae5;
+        color: #059669;
+    }
+
+    .admin-modal-icon svg { width: 26px; height: 26px; }
+
+    .admin-modal h5 {
+        text-align: center;
+        font-size: 18px;
+        font-weight: 800;
+        color: #111827;
+        margin: 0 0 10px;
+    }
+
+    .admin-modal-info {
+        display: flex;
+        gap: 8px;
+        align-items: flex-start;
+        background: #ecfdf5;
+        border: 1px solid #a7f3d0;
+        color: #065f46;
+        font-size: 12.5px;
+        line-height: 1.5;
+        padding: 10px 12px;
+        border-radius: 10px;
+        margin-bottom: 16px;
+    }
+
+    .admin-modal-info svg { width: 16px; height: 16px; flex-shrink: 0; margin-top: 2px; }
+
+    .admin-modal input {
+        width: 100%;
+        padding: 12px 14px;
+        border: 1.5px solid #bbf7d0;
+        border-radius: 10px;
+        font-size: 14px;
+        margin-bottom: 10px;
+        color: #111827;
+        background: #fff;
+        transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .admin-modal input:focus {
+        outline: none;
+        border-color: #10b981;
+        box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15);
+    }
+
+    .admin-modal .admin-err {
+        display: none;
+        color: #dc2626;
+        background: #fef2f2;
+        border: 1px solid #fecaca;
+        font-size: 12px;
+        padding: 8px 10px;
+        border-radius: 8px;
+        margin-bottom: 10px;
+    }
+
+    .admin-modal .admin-submit {
+        width: 100%;
+        border: none;
+        border-radius: 10px;
+        padding: 12px;
+        margin-top: 4px;
+        font-weight: 700;
+        font-size: 14px;
+        color: #fff;
+        background: #111827;
+        cursor: pointer;
+        transition: background 0.2s;
+    }
+
+    .admin-modal .admin-submit:hover { background: #1f2937; }
+    .admin-modal .admin-submit:disabled { opacity: 0.6; cursor: wait; }
 </style>
 
 <div class="login login-4 login-signin-on d-flex flex-row-fluid" id="kt_login">
     <div class="split-wrap">
 
         <!-- CHAP: katta fon rasm va o'quv markazi nomi -->
-        <div class="split-image" style="background-image: linear-gradient(180deg, rgba(15,15,35,0.15) 0%, rgba(15,15,35,0.75) 100%), url('{% if center_info and center_info.logo %}{{ center_info.logo.url }}{% else %}/static/assets/media/logos/logo_fonus.png{% endif %}');">
+        <div class="split-image" style="background-image: linear-gradient(180deg, rgba(15,15,35,0.15) 0%, rgba(15,15,35,0.75) 100%), url('{% if center_info and center_info.logo %}{{ center_info.logo.url }}{% endif %}');">
             <div class="split-image-text">
-                <h2>{% if center_info and center_info.name %}{{ center_info.name }}{% else %}Fonus English{% endif %}</h2>
+                <h2>{% if center_info and center_info.name %}{{ center_info.name }}{% else %}Sizning O'quv markazingiz nomi{% endif %}</h2>
                 <p>O'quv markazingizni boshqarish endi ancha oson — davomat, baholash va to'lovlar bitta joyda.</p>
-                <h4>{% if center_info and center_info.name %}{{ center_info.name }}{% else %}Fonus{% endif %} - Kelajak biz bilan boshlanadi!</h4>
+                <h4>{% if center_info and center_info.name %}{{ center_info.name }}{% else %}Sizning o'quv markazingiz nomi{% endif %} - Kelajak biz bilan boshlanadi!</h4>
             </div>
         </div>
 
         <div class="split-form">
 
+            <!-- Admin panel tugmasi (o'ng yuqori burchak) -->
+            <button type="button" class="admin-lock-btn" id="adminLockBtn" title="Admin panel" aria-label="Admin panel">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 10-8 0v4h8z" />
+                </svg>
+            </button>
+
             <div class="split-topbar">
                 <div class="logo-box">
-                    <img src="{% if center_info and center_info.logo %}{{ center_info.logo.url }}{% else %}/static/assets/media/logos/logo_fonus.png{% endif %}" alt="Logo"/>
+                    <img src="{% if center_info and center_info.logo %}{{ center_info.logo.url }}{% endif %}" alt="Logo"/>
                 </div>
                 <div class="split-topbar-text">
-                    <span class="brand-name">{% if center_info and center_info.name %}{{ center_info.name|upper }}{% else %}FONUS ACADEMY{% endif %}</span>
+                    <span class="brand-name">{% if center_info and center_info.name %}{{ center_info.name|upper }}{% else %}Sizning o'quv markazingiz nomi{% endif %}</span>
                     <span class="brand-tag">Boshqaruv paneli</span>
                 </div>
             </div>
@@ -324,12 +500,15 @@
             </div>
 
             <div class="split-footer">
-                &copy; 2026 {% if center_info and center_info.name %}{{ center_info.name }}{% else %}Fonus English{% endif %}. Barcha huquqlar himoyalangan.
+                &copy; 2026 {% if center_info and center_info.name %}{{ center_info.name }}{% else %}Sizning O'quv markazingizni nomi{% endif %}. Barcha huquqlar himoyalangan.
             </div>
 
         </div>
 
     </div>
+
+    <!-- Admin login modal — ichi bo'sh, JS tugma bosilganda to'ldiradi -->
+    <div class="admin-modal-overlay" id="adminOverlay"></div>
 
     {% if error %}
     <div class="modal fade" id="exampleModalCenter" data-backdrop="static" tabindex="-1" role="dialog" aria-labelledby="staticBackdrop" aria-hidden="true">
@@ -375,6 +554,115 @@ document.addEventListener('DOMContentLoaded', function () {
                 eyeOpen.classList.remove('d-none');
             }
         });
+    });
+});
+
+// ============================================================
+// Admin panel login modal.
+// Inputlar FAQAT tugma bosilganda dinamik yaratiladi va yopilganda
+// DOM'dan o'chiriladi (brauzer avtofill asosiy login formasiga
+// aralashib ketmasligi uchun).
+// ============================================================
+document.addEventListener('DOMContentLoaded', function () {
+    var btn = document.getElementById('adminLockBtn');
+    var overlay = document.getElementById('adminOverlay');
+
+    function getCsrf() {
+        var val = null;
+        document.cookie.split(';').forEach(function (c) {
+            c = c.trim();
+            if (c.indexOf('csrftoken=') === 0) {
+                val = decodeURIComponent(c.substring('csrftoken='.length));
+            }
+        });
+        if (!val) {
+            var field = document.querySelector('input[name="csrfmiddlewaretoken"]');
+            if (field) val = field.value;
+        }
+        return val;
+    }
+
+    function closeModal() {
+        overlay.classList.remove('active');
+        overlay.innerHTML = '';
+    }
+
+    function buildModal() {
+        overlay.innerHTML =
+            '<div class="admin-modal">' +
+                '<button type="button" class="admin-modal-close" id="adminClose" aria-label="Yopish">&times;</button>' +
+                '<div class="admin-modal-icon">' +
+                    '<svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" viewBox="0 0 24 24">' +
+                        '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 10-8 0v4h8z"/>' +
+                    '</svg>' +
+                '</div>' +
+                '<h5>Admin panelga kirish</h5>' +
+                '<div class="admin-modal-info">' +
+                    '<svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" viewBox="0 0 24 24">' +
+                        '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>' +
+                    '</svg>' +
+                    '<span>Bu oynaga faqat Admin uchun berilgan login va parol orqali kiriladi.</span>' +
+                '</div>' +
+                '<div class="admin-err" id="adminErr"></div>' +
+                '<input type="text" id="adminUsername" placeholder="Admin login" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore="true">' +
+                '<input type="password" id="adminPassword" placeholder="Admin parol" autocomplete="new-password" data-lpignore="true" data-1p-ignore data-bwignore="true">' +
+                '<button type="button" class="admin-submit" id="adminSubmit">Kirish</button>' +
+            '</div>';
+
+        var submitBtn = document.getElementById('adminSubmit');
+        var errBox = document.getElementById('adminErr');
+        var userInput = document.getElementById('adminUsername');
+        var passInput = document.getElementById('adminPassword');
+
+        function showError(msg) {
+            errBox.textContent = msg;
+            errBox.style.display = 'block';
+            submitBtn.disabled = false;
+        }
+
+        document.getElementById('adminClose').addEventListener('click', closeModal);
+
+        submitBtn.addEventListener('click', function () {
+            submitBtn.disabled = true;
+            errBox.style.display = 'none';
+
+            fetch('/billing/admin-login/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCsrf()
+                },
+                body: JSON.stringify({ username: userInput.value, password: passInput.value })
+            })
+            .then(function (res) { return res.json(); })
+            .then(function (data) {
+                if (data.success) {
+                    window.location.href = data.redirect_url;
+                } else {
+                    showError(data.error || 'Xatolik');
+                }
+            })
+            .catch(function () { showError("Server bilan bog'lanishda xatolik"); });
+        });
+
+        passInput.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') submitBtn.click();
+        });
+
+        userInput.focus();
+    }
+
+    btn.addEventListener('click', function () {
+        buildModal();
+        overlay.classList.add('active');
+    });
+
+    overlay.addEventListener('click', function (e) {
+        if (e.target === overlay) closeModal();
+    });
+
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') closeModal();
     });
 });
 </script>

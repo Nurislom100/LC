@@ -222,6 +222,7 @@ class Settings(ListView):
     template_name = "accountant/settings/list.html"
     model = Group
     context_object_name = "groups"
+    paginate_by = 10
 
     def get_queryset(self):
         pk = self.kwargs.get("pk")

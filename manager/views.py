@@ -402,6 +402,7 @@ class Settings(ListView):
     template_name = "manager/settings/list.html"
     model = Group
     context_object_name = "groups"
+    paginate_by = 10
 
     def get_queryset(self):
         pk = self.kwargs.get("pk")
@@ -572,6 +573,7 @@ class CourseListView(ListView):
     model = models.Course
     template_name = "manager/course/list.html"
     context_object_name = "courses"
+    paginate_by = 10
     def get_queryset(self):
         queryset = models.Course.objects.all().order_by("id")
         search = self.request.GET.get("search", None)
@@ -796,7 +798,6 @@ class UserListView(ListView):
     model = models.BaseUser
     template_name = "manager/user/list.html"
     context_object_name = "objects"  
-
     paginate_by = 10
 
 

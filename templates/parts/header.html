@@ -340,46 +340,6 @@
 }
 .billing-lock-btn:hover { background-color: #ebedf3; }
 .billing-lock-btn svg { width: 18px; height: 18px; color: #6b7280; }
-
-.billing-login-modal-overlay {
-    display: none;
-    position: fixed;
-    inset: 0;
-    background: rgba(0,0,0,0.5);
-    z-index: 3000;
-    align-items: center;
-    justify-content: center;
-}
-.billing-login-modal-overlay.active { display: flex; }
-
-.billing-login-modal {
-    background: #fff;
-    border-radius: 14px;
-    padding: 28px;
-    width: 100%;
-    max-width: 320px;
-    box-shadow: 0 20px 50px rgba(0,0,0,0.25);
-}
-.billing-login-modal h5 { font-size: 16px; font-weight: 700; margin-bottom: 16px; color:#111827; }
-.billing-login-modal input {
-    width: 100%;
-    padding: 10px 12px;
-    border: 1.5px solid #e5e7eb;
-    border-radius: 8px;
-    font-size: 14px;
-    margin-bottom: 10px;
-}
-.billing-login-modal .err { color: #dc2626; font-size: 12px; margin-bottom: 8px; display:none; }
-.billing-login-modal button.submit {
-    width: 100%;
-    border: none;
-    border-radius: 8px;
-    padding: 10px;
-    font-weight: 700;
-    color: #fff;
-    background: #111827;
-    cursor: pointer;
-}
 </style>
 
 {% get_current_language as LANGUAGE_CODE %}
@@ -407,15 +367,6 @@
                 </div>
             </div>
 
-            <!-- Qulf (Lock) tugmasi -->
-            <div class="topbar-item" title="Admin panel">
-                <button type="button" class="billing-lock-btn" id="billingLockBtn">
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 10-8 0v4h8z" />
-                    </svg>
-                </button>
-            </div>
-
             <!-- To'lov holati sahifasiga (billing:status) o'tish tugmasi -->
             <div class="topbar-item" title="Sozlamalar">
                 <a href="{% url 'billing:status' %}" class="billing-lock-btn" style="text-decoration: none;">
@@ -425,19 +376,6 @@
                     </svg>
                 </a>
             </div>
-
-            <!-- Login modal — ICHI BO'SH.
-                 Login/parol inputlari MUHIM SABABGA KO'RA endi HTML'da statik
-                 yozilmagan: agar type="text" + type="password" jufti sahifa
-                 yuklanganda DOM'da doim mavjud bo'lsa (hatto CSS bilan
-                 yashirin bo'lsa ham), brauzer/parol menejeri kengaytmalari
-                 (Chrome avtofill, LastPass, Bitwarden va h.k.) buni "login
-                 formasi" deb aniqlab, saqlangan kimlik ma'lumotini SAHIFADAGI
-                 BOSHQA matn maydonlariga (masalan qidiruv qutisiga) ham
-                 tarqatib yuborishi mumkin. Shuning uchun bu maydonlar endi
-                 pastdagi JS orqali FAQAT tugma bosilganda yaratiladi va
-                 modal yopilganda DOM'dan butunlay o'chiriladi. -->
-            <div class="billing-login-modal-overlay" id="billingLoginOverlay"></div>
 
             <!-- Right: Topbar -->
             <div class="topbar">
@@ -758,99 +696,6 @@ document.addEventListener('DOMContentLoaded', function() {
         if (!langToggleBtn.contains(e.target) && !langDropdown.contains(e.target)) {
             langDropdown.style.display = 'none';
         }
-    });
-});
-
-// ============================================================
-// Admin panel login modal — inputlar FAQAT tugma bosilganda
-// dinamik yaratiladi, yopilganda DOM'dan butunlay o'chiriladi.
-// (Sabab: sahifa yuklanganda username+password jufti doim DOM'da
-// mavjud bo'lsa, brauzer/parol menejeri kengaytmalari uni "login
-// formasi" deb aniqlab, saqlangan qiymatlarni sahifadagi BOSHQA
-// matn maydonlariga - masalan qidiruv qutisiga - ham avtomatik
-// tarqatib yuborishi mumkin edi.)
-// ============================================================
-document.addEventListener('DOMContentLoaded', function () {
-    var btn = document.getElementById('billingLockBtn');
-    var overlay = document.getElementById('billingLoginOverlay');
-
-    function getCookie(name) {
-        let val = null;
-        if (document.cookie) {
-            document.cookie.split(';').forEach(c => {
-                const cookie = c.trim();
-                if (cookie.startsWith(name + '=')) {
-                    val = decodeURIComponent(cookie.substring(name.length + 1));
-                }
-            });
-        }
-        return val;
-    }
-
-    function buildModalContent() {
-        overlay.innerHTML = `
-            <div class="billing-login-modal">
-                <h5>Admin panelga kirish</h5>
-                <div class="err" id="billingLoginErr"></div>
-                <input type="text" id="billingUsername" placeholder="Login"
-                       autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore="true">
-                <input type="password" id="billingPassword" placeholder="Parol"
-                       autocomplete="new-password" data-lpignore="true" data-1p-ignore data-bwignore="true">
-                <button type="button" class="submit" id="billingLoginSubmit">Kirish</button>
-            </div>
-        `;
-
-        var submitBtn = document.getElementById('billingLoginSubmit');
-        var errBox = document.getElementById('billingLoginErr');
-        var usernameInput = document.getElementById('billingUsername');
-        var passwordInput = document.getElementById('billingPassword');
-
-        submitBtn.addEventListener('click', function () {
-            var username = usernameInput.value;
-            var password = passwordInput.value;
-
-            fetch('/billing/admin-login/', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRFToken': getCookie('csrftoken')
-                },
-                body: JSON.stringify({ username: username, password: password })
-            })
-            .then(res => res.json())
-            .then(data => {
-                if (data.success) {
-                    window.location.href = data.redirect_url;
-                } else {
-                    errBox.textContent = data.error || "Xatolik";
-                    errBox.style.display = 'block';
-                }
-            })
-            .catch(() => {
-                errBox.textContent = "Server bilan bog'lanishda xatolik";
-                errBox.style.display = 'block';
-            });
-        });
-
-        passwordInput.addEventListener('keydown', function (e) {
-            if (e.key === 'Enter') submitBtn.click();
-        });
-
-        usernameInput.focus();
-    }
-
-    function closeModal() {
-        overlay.classList.remove('active');
-        overlay.innerHTML = '';
-    }
-
-    btn.addEventListener('click', function () {
-        buildModalContent();
-        overlay.classList.add('active');
-    });
-
-    overlay.addEventListener('click', function (e) {
-        if (e.target === overlay) closeModal();
     });
 });
 </script>

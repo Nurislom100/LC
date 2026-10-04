@@ -598,7 +598,6 @@
                                                     </tr>
                                                     {% endfor %}
                                                 </tbody>
-
                                             </table>
                                         </div>
 
@@ -607,7 +606,9 @@
                                         {% endif %}
 
                                     </div>
-
+                      {% if page_obj.paginator.num_pages > 1 %}
+                      {%include 'parts/pagination.html' %}
+                      {% endif %}
                                 </div>
                             </div>
 

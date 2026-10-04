@@ -168,7 +168,7 @@ select.form-select:focus {
 
                       <h3 class="card-title align-items-start flex-column mb-3 mb-md-0">
                         <span class="card-label font-weight-bolder text-dark">{% trans "students" %}</span>
-                        <small class='mt-2'>{% trans "Total" %}: {{objects | length}}</small>
+                        <small class='mt-2'>{% trans "Total" %}: {{ page_obj.paginator.count }}</small>
                       </h3>
 
                     </div>

@@ -160,7 +160,7 @@ select.form-select:focus {
 
                       <h3 class="card-title align-items-start flex-column">
                         <span class="card-label font-weight-bolder text-dark">{% trans "Teachers" %}</span>
-                        <small class='mt-2'>{% trans "Total" %}: {{objects | length}}</small>
+                        <small class='mt-2'>{% trans "Total" %}: {{ page_obj.paginator.count }}</small>
                       </h3>
                         <form method="get" id="filterForm">
                           <div class="filter-row" style="display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 15px; align-items: center; justify-content: flex-end;">

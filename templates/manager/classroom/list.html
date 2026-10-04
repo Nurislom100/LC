@@ -91,7 +91,7 @@
 
                       <h3 class="card-title align-items-start flex-column">
                         <span class="card-label font-weight-bolder text-dark">{% trans "Classroom" %}</span>
-                        <small class='mt-2'>{% trans "Total" %}: {{objects | length}}</small>
+                        <small class='mt-2'>{% trans "Total" %}: {{ page_obj.paginator.count }}</small>
                       </h3>
                     </div>
                     <form method="get">

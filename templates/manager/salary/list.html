@@ -104,6 +104,7 @@
                     <div class="card-header border-0 py-5 mobile-header-wrapper">
                       <h3 class="card-title align-items-start flex-column">
                         <span class="card-label font-weight-bolder text-dark">{% trans "Teacher Salaries" %}</span>
+                        <small class='mt-2'>{% trans "Total" %}: {{ page_obj.paginator.count }}</small>
                       </h3>
                       <form method="get" id="filterForm" class="mobile-filter-form">
                           <div class="filter-container mobile-filter-container">

@@ -7,8 +7,6 @@
 							<a href="{% url 'teacher:home' %}" class="d-flex align-items-center logo-wrapper">
 								{% if center_info and center_info.logo %}
 									<img src="{{ center_info.logo.url }}" class="h-60px logo-img" style="object-fit: contain;" alt="Logo">
-								{% else %}
-									<img src="/static/euc_aside_logo.png" class="h-60px logo-img" alt="Logo">
 								{% endif %}
 
 								{% if center_info and center_info.name %}

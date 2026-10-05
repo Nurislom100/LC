@@ -498,7 +498,7 @@ class PaymentListView(ListView):
     model = models.Payment
     template_name = "accountant/payment/list.html"
     context_object_name = "objects"
-    paginate_by = 20  # Pagination qo'shish
+    paginate_by = 10  # Pagination qo'shish
 
     def get_queryset(self):
         qs = super().get_queryset().select_related('student','group')
@@ -645,7 +645,7 @@ class WagesListView(ListView):
     model = models.Wages
     template_name = "accountant/Wages/list.html"
     context_object_name = "objects"
-    paginate_by = 20  # Pagination qo'shish
+    paginate_by = 10  # Pagination qo'shish
 
     def get_queryset(self):
         qs = super().get_queryset().select_related('employee')
@@ -720,7 +720,7 @@ class TeacherSalaryListView(ListView):
     model = models.TeacherSalary
     template_name = "accountant/salary/list.html"
     context_object_name = "objects"
-    paginate_by = 20  # Pagination qo'shish
+    paginate_by = 10  # Pagination qo'shish
 
     def get_queryset(self):
         qs = super().get_queryset().select_related('teacher', 'course', 'group')

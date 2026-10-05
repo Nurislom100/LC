@@ -154,7 +154,7 @@
 
                       <h3 class="card-title align-items-start flex-column">
                         <span class="card-label font-weight-bolder text-dark">Debtors</span>
-                        <small class='mt-2'>Total: {{objects | length}}</small>
+                        <small class='mt-2'>Total: {{ page_obj.paginator.count }}</small>
                       </h3>
                     </div>
                     <form method="get">

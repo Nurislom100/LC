@@ -1,10 +1,11 @@
-from django.shortcuts import render, get_object_or_404
+from django.shortcuts import render, get_object_or_404,  redirect 
 from django.views.generic import View
 from common.mixins import RoleRequiredMixin
 from common import models , serializers
 from django.db.models import Q 
 from django.views.generic import TemplateView, ListView, DetailView
-from common.models import Group , Student , Teacher , Attendance , TeacherSalary
+from common.models import Group , Student , Teacher , Attendance , TeacherSalary , TeacherCV, Course
+from django.contrib import messages
 from common import mixins
 from django.db.models import Sum
 from calendar import monthrange
@@ -19,33 +20,65 @@ from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from common.models import Notification
 from rest_framework.response import Response
+import os         
+
+ALLOWED_EXT = {".pdf", ".jpg", ".jpeg", ".png"}              # CV
+MAX_SIZE = 10 * 1024 * 1024  # 10 MB                         # CV
 
 
 class TeacherHomeView(mixins.RoleRequiredMixin, TemplateView):
     template_name = "teacher/base/index.html"
     allowed_roles = ['teacher']
-    
+
+    # ===== CV saqlash (POST) =====                           # CV
+    def post(self, request, *args, **kwargs):
+        teacher = get_object_or_404(Teacher, user=request.user)
+        f = request.FILES.get("cv_file")
+
+        if not f:
+            messages.error(request, "Fayl tanlanmadi")
+        elif os.path.splitext(f.name)[1].lower() not in ALLOWED_EXT:
+            messages.error(request, "Faqat PDF, JPG yoki PNG yuklang")
+        elif f.size > MAX_SIZE:
+            messages.error(request, "Fayl hajmi 10 MB dan oshmasin")
+        else:
+            try:
+                cv = TeacherCV.objects.filter(teacher=teacher).first()
+                if cv:
+                    cv.file = f
+                    cv.save()
+                else:
+                    TeacherCV.objects.create(teacher=teacher, file=f)
+                messages.success(request, "CV saqlandi")
+            except Exception:
+                messages.error(request, "Faylni o'qib bo'lmadi, boshqa fayl yuklab ko'ring")
+
+        return redirect(request.get_full_path())
+
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        
+
         # User orqali Teacher instancesini olish
         teacher = get_object_or_404(Teacher, user=self.request.user)
         context['teacher'] = teacher
-        
+
+        # CV                                                  # CV
+        context['cv'] = TeacherCV.objects.filter(teacher=teacher).first()
+
         # Hozirgi sana
         today = timezone.now().date()
-        
+
         # Oylik daromad uchun year va month (GET parametrlardan olish)
         selected_year = int(self.request.GET.get('year', today.year))
         selected_month = int(self.request.GET.get('month', today.month))
-        
+
         context['selected_year'] = selected_year
         context['selected_month'] = selected_month
-        
+
         # Teacher'ning barcha guruhlarini olish
         groups = Group.objects.filter(teacher=teacher)
         context['groups_count'] = groups.count()
-        
+
         # Barcha o'quvchilar sonini hisoblash
         total_students = 0
         total_monthly_salary = 0
@@ -54,14 +87,14 @@ class TeacherHomeView(mixins.RoleRequiredMixin, TemplateView):
         for group in groups:
             students_count = group.students.count()
             total_students += students_count
-            
+
             # Maoshni hisoblash
             salary_info = teacher.calculate_monthly_salary(group)
             total_monthly_salary += salary_info['monthly_salary']
-        
+
         context['students_count'] = total_students
         context['monthly_salary'] = total_monthly_salary
-        
+
         # Agar Percent tipida bo'lsa, umumiy hisob
         if teacher.type == "Precent":
             percent = teacher.get_salary_percent()
@@ -73,25 +106,23 @@ class TeacherHomeView(mixins.RoleRequiredMixin, TemplateView):
         else:
             context['total_income'] = 0
             context['calculation'] = f"Fixed salary: {teacher.salary}"
-        
+
         # ===== Oylik daromad (TANLANGAN OY BO'YICHA) =====
         monthly_income = self.get_monthly_income(teacher, selected_year, selected_month)
         context['monthly_income'] = monthly_income
-        
+
         return context
-    
+
     def get_monthly_income(self, teacher, year, month):
         """Oylik daromadni hisoblash"""
-        # Tanlangan oydagi barcha to'lovlarni yig'ish
         monthly_salaries = TeacherSalary.objects.filter(
             teacher=teacher,
             date__year=year,
             date__month=month
         ).aggregate(total=Sum('amount'))
-        
-        return monthly_salaries['total'] or 0
-    
 
+        return monthly_salaries['total'] or 0
+ 
     
 class GroupListView(RoleRequiredMixin, ListView):
     """Teacher faqat o'z grouplarini ko'radi"""
@@ -282,7 +313,7 @@ def group_detail_function_view(request, pk):
 def group_debtors_view(request, group_id):
     group = get_object_or_404(Group, id=group_id)
     debts = models.Payment.objects.filter(group=group, debt__gt=0)
-    
+    paginate_by = 5
     debt = []
     for p in debts:
         p.remaining_debt = p.group.price - p.amount
@@ -291,6 +322,7 @@ def group_debtors_view(request, group_id):
     return render(request, 'teacher/debtors/list.html', {
         'group': group,
         'debts': debts,
+        'paginate_by': paginate_by,
     })
 
 

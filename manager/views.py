@@ -1,5 +1,6 @@
 from django.shortcuts import render ,get_object_or_404 , redirect
 from django.views import View
+from common.views import BaseCVListView
 from django.db.models import Q, Exists, OuterRef
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_http_methods
@@ -517,6 +518,13 @@ def center_information_view(request):
     return render(request, 'manager/information/informations.html', {'form': form, 'center_info': info})
 
 
+class ManagerCVListView(BaseCVListView):
+    allowed_roles = ['manager']
+    aside_template = "parts/aside.html"
+    header_template = "parts/header.html"
+
+
+
 class TeacherListView(ListView):
     model = models.Teacher
     template_name = "manager/teacher/list.html"
@@ -834,7 +842,7 @@ class PaymentListView(ListView):
     model = models.Payment
     template_name = "manager/payment/list.html"
     context_object_name = "objects"
-    paginate_by = 20  # Pagination qo'shish
+    paginate_by = 10  # Pagination qo'shish
 
     def get_queryset(self):
         qs = super().get_queryset().select_related('student','group')
@@ -1354,7 +1362,7 @@ class WagesListView(ListView):
     model = models.Wages
     template_name = "manager/Wages/list.html"
     context_object_name = "objects"
-    paginate_by = 20  # Pagination qo'shish
+    paginate_by = 10  # Pagination qo'shish
  
     def get_queryset(self):
         qs = super().get_queryset().select_related('employee')
@@ -1477,7 +1485,7 @@ class TeacherSalaryListView(ListView):
     model = models.TeacherSalary
     template_name = "manager/salary/list.html"
     context_object_name = "objects"
-    paginate_by = 20  # Pagination qo'shish
+    paginate_by = 10  # Pagination qo'shish
 
     def get_queryset(self):
         qs = super().get_queryset().select_related('teacher', 'course', 'group')

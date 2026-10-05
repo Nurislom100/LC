@@ -8,6 +8,11 @@ from datetime import date
 from django.conf import settings
 from datetime import timedelta
 from django.utils import timezone
+import os
+import fitz  # pip install pymupdf
+from django.core.files.base import ContentFile
+
+
 
 
 
@@ -181,6 +186,57 @@ class Teacher(BaseModel):
             }
 
         return result
+
+
+def cv_upload_path(instance, filename):
+    ext = os.path.splitext(filename)[1].lower()
+    return f"cvs/teacher_{instance.teacher_id}{ext}"
+
+
+class TeacherCV(BaseModel):
+    teacher = models.OneToOneField(
+        "Teacher",
+        on_delete=models.CASCADE,
+        related_name="cv",
+        verbose_name=_("teacher"),
+    )
+    file = models.FileField(_("file"), upload_to=cv_upload_path)
+    preview = models.ImageField(_("preview"), upload_to="cv_previews/", blank=True)
+
+    class Meta:
+        db_table = "teacher_cvs"
+        verbose_name = _("teacher cv")
+        verbose_name_plural = _("teacher cvs")
+
+    def __str__(self):
+        return f"{self.teacher.full_name} CV"
+
+    def save(self, *args, **kwargs):
+        # Eski fayl va previewni o'chirish (yangi fayl yuklanganda)
+        if self.pk:
+            old = TeacherCV.objects.filter(pk=self.pk).first()
+            if old and old.file and old.file.name != self.file.name:
+                old.file.delete(save=False)
+                if old.preview:
+                    old.preview.delete(save=False)
+
+        super().save(*args, **kwargs)
+        self._make_preview()
+
+    def _make_preview(self):
+        ext = os.path.splitext(self.file.name)[1].lower()
+
+        if ext == ".pdf":
+            with fitz.open(self.file.path) as doc:
+                png = doc[0].get_pixmap(matrix=fitz.Matrix(1.5, 1.5)).tobytes("png")
+            self.preview.save(f"cv_{self.teacher_id}.png", ContentFile(png), save=False)
+        else:
+            # jpg/png bo'lsa, faylning o'zi preview bo'ladi
+            self.preview.name = self.file.name
+
+        super(TeacherCV, self).save(update_fields=["preview"])
+
+
 
 class Course(BaseModel):
     title = models.CharField(_("title"), max_length=256)

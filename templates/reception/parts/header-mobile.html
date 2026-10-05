@@ -1,10 +1,13 @@
 <div id="kt_header_mobile" class="header-mobile align-items-center header-mobile-fixed">
 			<!--begin::Logo-->
 			<a href="{% url 'reception:home' %}" class="d-flex align-items-center text-decoration-none">
-				<img alt="Logo" src="/static/assets/media/logos/logo_fonus.png" style="max-height: 32px; width: auto; object-fit: contain;" />
-				<span class="font-weight-bolder ml-3 text-uppercase" style="font-size: 1.25rem; color: #ffffff; letter-spacing: 1px; font-family: 'Poppins', sans-serif;">
-					Fonus Academy
-				</span>
+				{% if center_info and center_info.logo %}
+					<img src="{{ center_info.logo.url }}" class="h-50px logo-img" style="object-fit: contain;" alt="Logo">
+				{% endif %}
+
+				{% if center_info and center_info.name %}
+					<span class="ms-3 fw-bold text-white fs-5 logo-text">{{ center_info.name }}</span>
+				{% endif %}
 			</a>	
 			<!--end::Logo-->
 			<!--begin::Toolbar-->

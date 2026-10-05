@@ -6,6 +6,7 @@ app_name = "manager"
 urlpatterns = [
     path("", views.HomeView.as_view(), name="home"),
     path("information/", views.information_view, name="center-info"),
+    path("cvs/", views.ManagerCVListView.as_view(), name="cv-list"),
     path("archive/", views.Archive_list_view, name="archive-list"),
     path('api/search/', views.universal_search, name='universal-search'),
     path("manager/settings/<int:pk>/", views.Settings.as_view(), name="group-settings"),

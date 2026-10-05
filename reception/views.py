@@ -1,6 +1,7 @@
 from helpers.permissions import ReceptionPassesTestMixin
 from django.shortcuts import render ,get_object_or_404 , redirect
 from django.views import View
+from common.views import BaseCVListView
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_http_methods
 from django.conf import settings
@@ -196,7 +197,10 @@ class HomeView(ReceptionPassesTestMixin,TemplateView):
         
         return context
 
-
+class ReceptionCVListView(BaseCVListView):
+    allowed_roles = ['reception']
+    aside_template = "reception/parts/aside.html"
+    header_template = "reception/parts/header.html"
 
 def universal_search(request):
     """Universal search for all models"""

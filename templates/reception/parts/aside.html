@@ -8,8 +8,6 @@
 							<a href="{% url 'reception:home' %}" class="d-flex align-items-center logo-wrapper">
 								{% if center_info and center_info.logo %}
 									<img src="{{ center_info.logo.url }}" class="h-60px logo-img" style="object-fit: contain;" alt="Logo">
-								{% else %}
-									<img src="/static/euc_aside_logo.png" class="h-60px logo-img" alt="Logo">
 								{% endif %}
 
 								{% if center_info and center_info.name %}
@@ -172,6 +170,21 @@
 														</svg>
 													</span>
 													<span class="menu-text">Center Information</span>
+													<i class="menu-arrow"></i>
+												</a>
+											</li>
+											<li class="menu-item menu-item-submenu {% if menu_parent == 'cv-all' %}{% endif %}" 
+											aria-haspopup="true" data-menu-toggle="hover">
+												<a href="{% url 'reception:cv-list' %}" class="menu-link menu-toggle">
+													<span class="svg-icon menu-icon">
+														<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+															<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+															<polyline points="14 2 14 8 20 8"/>
+															<circle cx="12" cy="12.5" r="2.5"/>
+															<path d="M7.5 19c.6-2 2.4-3 4.5-3s3.9 1 4.5 3"/>
+														</svg>
+													</span>
+													<span class="menu-text">CV Ma'lumotlar</span>
 													<i class="menu-arrow"></i>
 												</a>
 											</li>

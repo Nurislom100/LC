@@ -1,0 +1,49 @@
+<style>
+.stu {
+    --ink: #2b3045; --muted: #7e8299; --line: #eef0f6; --tile: #f6f8fc;
+    --primary: #3699ff; --success: #1bc5bd; --warning: #ffa800; --danger: #f64e60;
+}
+
+/* Kartalar */
+.stu .card { border: 0; border-radius: 20px; box-shadow: 0 4px 20px rgba(56, 71, 109, .06); overflow: hidden; }
+.stu .card-header { background: transparent; border-bottom: 1px solid var(--line); padding: 1.25rem 1.75rem; min-height: 0; }
+.stu .card-body { padding: 1.75rem; }
+.stu .card-label { font-weight: 700; color: var(--ink); }
+
+/* Filter va tugmalar */
+.stu .form-control, .stu select.form-control {
+    border-radius: 12px; background-color: var(--tile); border: 1px solid transparent;
+    height: 40px; padding: .45rem 1rem; font-weight: 500; color: var(--ink);
+}
+.stu .form-control:focus { border-color: var(--primary); background-color: #fff; box-shadow: none; }
+.stu .form-control:disabled { opacity: .65; cursor: not-allowed; }
+.stu .btn { border-radius: 12px; }
+.stu .btn.btn-icon { border-radius: 50%; }
+.stu .label { border-radius: 999px; padding: .4rem 1rem; font-weight: 600; }
+.stu .alert { border-radius: 14px; border: 0; }
+
+/* Kichik katakchalar */
+.stu .tile { background: var(--tile); border-radius: 14px; padding: 1rem 1.25rem; height: 100%; }
+.stu .tile-title { color: var(--muted); font-size: .9rem; margin-bottom: .35rem; }
+.stu .tile-value { font-weight: 700; font-size: 1.35rem; color: var(--ink); }
+
+/* Jadval */
+.stu .table-wrap { border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+.stu .table-wrap .table { margin: 0; }
+.stu .table thead th { background: var(--tile); border: 0; color: var(--muted); font-weight: 600; padding: .9rem 1rem; }
+.stu .table td { border: 0; border-top: 1px solid var(--line); padding: .9rem 1rem; vertical-align: middle; }
+
+/* Bo'limlar tugmalari */
+.stu .nav-pills {
+    display: inline-flex; flex-wrap: wrap; background: #fff; border-radius: 14px; padding: 6px;
+    box-shadow: 0 4px 20px rgba(56, 71, 109, .06);
+}
+.stu .nav-pills .nav-link { border-radius: 10px; padding: .6rem 1.4rem; font-weight: 600; color: var(--muted); }
+.stu .nav-pills .nav-link.active { background: var(--primary); color: #fff; }
+
+/* Ma'lumot qatorlari */
+.stu .info-row { display: flex; justify-content: space-between; gap: 12px; padding: .75rem 0; border-bottom: 1px dashed #e4e6ef; }
+.stu .info-row:last-child { border-bottom: 0; }
+.stu .info-row span:first-child { color: var(--muted); }
+.stu .info-row span:last-child { font-weight: 600; text-align: right; color: var(--ink); }
+</style>

@@ -1,0 +1,56 @@
+{% extends "student/layout.html" %}
+{% block page %}
+{% include "student/ui-style.html" %}
+<style>
+.stu .group-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+@media (max-width: 1100px) { .stu .group-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 680px)  { .stu .group-grid { grid-template-columns: 1fr; } }
+
+.stu .tone-primary { --tone: #3699ff; --tone-soft: #e1f0ff; }
+.stu .tone-success { --tone: #1bc5bd; --tone-soft: #c9f7f5; }
+.stu .tone-warning { --tone: #ffa800; --tone-soft: #fff4de; }
+.stu .tone-danger  { --tone: #f64e60; --tone-soft: #ffe2e5; }
+
+.stu .g-head { display: flex; align-items: center; gap: 14px; margin-bottom: 1.25rem; }
+.stu .g-badge {
+    width: 48px; height: 48px; border-radius: 14px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--tone-soft); color: var(--tone); font-size: 1.3rem; font-weight: 800;
+}
+.stu .g-title { font-weight: 700; font-size: 1.15rem; color: var(--ink); line-height: 1.25; }
+.stu .g-row { display: flex; justify-content: space-between; gap: 10px; padding: .55rem 0; border-bottom: 1px dashed #e4e6ef; }
+.stu .g-row span:first-child { color: var(--muted); }
+.stu .g-row span:last-child { font-weight: 600; text-align: right; color: var(--ink); }
+.stu .g-btn {
+    margin-top: auto; padding: .7rem 1rem; font-weight: 600; text-align: center;
+    background: var(--tone-soft); color: var(--tone); border-radius: 12px;
+}
+.stu .g-btn:hover { background: var(--tone); color: #fff; }
+</style>
+
+<div class="stu">
+<h3 class="font-weight-bolder mb-6 text-dark">Guruhlarim</h3>
+{% if cards %}
+<div class="group-grid">
+    {% for c in cards %}
+    <div class="card card-custom tone-{% cycle 'primary' 'success' 'warning' 'danger' %}">
+        <div class="card-body d-flex flex-column">
+            <div class="g-head">
+                <div class="g-badge">{{ c.group.title|slice:":1"|upper }}</div>
+                <div class="g-title">{{ c.group.title }}</div>
+            </div>
+            <div class="g-row"><span>Kurs</span><span>{{ c.course }}</span></div>
+            <div class="g-row"><span>O'qituvchi</span><span>{{ c.teacher }}</span></div>
+            <div class="g-row"><span>Dars kunlari</span><span>{{ c.days }}</span></div>
+            <div class="g-row"><span>Dars vaqti</span><span>{{ c.time }}</span></div>
+            <div class="g-row"><span>Narxi</span><span>{{ c.price }}</span></div>
+            <a href="{% url 'student:group-detail' c.group.id %}" class="g-btn mt-5">⚙ Sozlamalar</a>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<p class="text-muted">Hozircha faol guruhingiz yo'q.</p>
+{% endif %}
+</div>
+{% endblock %}

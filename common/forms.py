@@ -19,5 +19,5 @@ class BaseUserForm(forms.ModelForm):
             "phone" : forms.TelInput(attrs={"class" : "form-control", "placeholder" : "Phone"}),
             "role" : forms.Select(attrs={"class" : "form-control", "id" : "kt_select2_2"}),
             "teacher_profile" : forms.Select(attrs={"class" : "form-control", "id" : "kt_select2_3"}),
-            "password" : forms.PasswordInput(attrs={"class" : "form-control", "placeholder" : "Password"})
+            "password" : forms.PasswordInput(attrs={"class" : "form-control", "placeholder" : "Password",})
         }

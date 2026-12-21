@@ -537,7 +537,7 @@
 </style>    
 
 		<!--begin::Header Mobile-->
-	     {% include 'parts/header-mobile.html' %}
+	     {% include 'teacher/parts/header-mobile.html' %}
 	
 		<!--end::Header Mobile-->
 		<div class="d-flex flex-column flex-root">
@@ -574,13 +574,13 @@
 											</svg>
 										</div>
 										<div class="stat-content">
-											<div class="stat-title">My Groups</div>
+											<div class="stat-title">Mening Guruhlarim</div>
 											<div class="stat-value">{{ groups_count }}</div>
 										</div>
 										<div class="stat-dropdown">
 											<button class="dropdown-btn">☰</button>
 											<div class="dropdown-content">
-												<a href="{% url 'teacher:tgroup-list' %}">All Groups</a>
+												<a href="{% url 'teacher:tgroup-list' %}">Barchasi</a>
 											</div>
 										</div>
 									</div>
@@ -593,13 +593,13 @@
 											</svg>
 										</div>
 										<div class="stat-content">
-											<div class="stat-title">My Students</div>
+											<div class="stat-title">Mening O'quvchilarim</div>
 											<div class="stat-value">{{ students_count }}</div>
 										</div>
 										<div class="stat-dropdown">
 											<button class="dropdown-btn">☰</button>
 											<div class="dropdown-content">
-												<a href="{% url 'teacher:tstudent-list' %}">All Students</a>
+												<a href="{% url 'teacher:tstudent-list' %}">Barchasi</a>
 											</div>
 										</div>
 									</div>
@@ -612,7 +612,7 @@
 											</svg>
 										</div>
 										<div class="stat-content">
-											<div class="stat-title">Monthly Income</div>
+											<div class="stat-title">Oylik tushum</div>
 											<div class="stat-value" id="monthlyIncomeValue">{{ monthly_income|floatformat:0 }}</div>
 											<div class="stat-change positive">UZS</div>
 										</div>
@@ -626,7 +626,7 @@
 											</svg>
 										</div>
 										<div class="stat-content" style="width: 100%;">
-											<div class="stat-title">DATE FILTER</div>
+											<div class="stat-title">Sana Filteri</div>
 											<select id="filterMonth" onchange="applyFilter()" style="width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 13px; background: white; cursor: pointer; margin-bottom: 10px; font-weight: 600; color: #1f2937;">
 												<option value="1" {% if selected_month == 1 %}selected{% endif %}>Yanvar</option>
 												<option value="2" {% if selected_month == 2 %}selected{% endif %}>Fevral</option>
@@ -654,29 +654,25 @@
 								<div class="info-containers">
 									<!-- Teacher Profile -->
 									<div class="info-box">
-										<h2>👨‍🏫 Teacher Profile</h2>
+										<h2>👨‍🏫 O'qitvchi Profili</h2>
 										<div class="info-item">
-											<span class="info-label">Full Name:</span>
+											<span class="info-label">To'liq Ismi:</span>
 											<span class="info-value">{{ teacher.full_name }}</span>
 										</div>
 										<div class="info-item">
-											<span class="info-label">Phone:</span>
+											<span class="info-label">Telefon Raqami:</span>
 											<span class="info-value">{{ teacher.phone }}</span>
 										</div>
 										<div class="info-item">
-											<span class="info-label">Birth Date:</span>
-											<span class="info-value">{{ teacher.birth_date|date:"d M, Y" }}</span>
-										</div>
-										<div class="info-item">
-											<span class="info-label">Course:</span>
+											<span class="info-label">Kursi:</span>
 											<span class="info-value">{{ teacher.course.title|default:"N/A" }}</span>
 										</div>
 										<div class="info-item">
-											<span class="info-label">Address:</span>
+											<span class="info-label">Manzili:</span>
 											<span class="info-value">{{ teacher.address }}</span>
 										</div>
 										<div class="info-item">
-											<span class="info-label">Status:</span>
+											<span class="info-label">Holati:</span>
 											<span class="info-value">
 												<span class="status-badge {% if teacher.status == 'Active' %}active{% else %}archive{% endif %}">
 													{{ teacher.status }}
@@ -689,22 +685,22 @@
 									<div class="info-box">
 										<h2>💰 Teacher Salary</h2>
 										<div class="info-item">
-											<span class="info-label">Full Name:</span>
+											<span class="info-label">To'liq Ismi:</span>
 											<span class="info-value">{{ teacher.full_name }}</span>
 										</div>
 										<div class="info-item">
-											<span class="info-label">Salary Type:</span>
+											<span class="info-label">Oylik turi:</span>
 											<span class="info-value">
 												<span style="display: inline-block; padding: 6px 16px; border-radius: 20px; background: #e9d5ff; color: #7c3aed; font-size: 13px; font-weight: 600;">{{ teacher.type }}</span>
 											</span>
 										</div>
 										<div class="info-item">
-											<span class="info-label">Salary Rate:</span>
+											<span class="info-label">Ish haqi stavkalari:</span>
 											<span class="info-value">{{ teacher.salary }}</span>
 										</div>
 
 										<div style="margin-top: 25px; padding-top: 25px; border-top: 2px solid #f0f0f0;">
-											<div style="font-size: 14px; color: #666; margin-bottom: 8px; font-weight: 500;">Monthly Salary</div>
+											<div style="font-size: 14px; color: #666; margin-bottom: 8px; font-weight: 500;">Oylik maoshi</div>
 											<div style="font-size: 32px; font-weight: 700; color: #2c3e50; margin-bottom: 12px;">{{ monthly_salary|floatformat:0 }} UZS</div>
 											<div style="font-size: 12px; color: #888; line-height: 1.6;">
 												💡 {{ calculation }}
@@ -714,7 +710,7 @@
 
 									<!-- Teacher CV -->
 									<div class="info-box cv-box">
-										<h2>📄 Teacher CV</h2>
+										<h2>📄 "O'qituvchi CV "si</h2>
 
 										<form method="post" action="" enctype="multipart/form-data" id="cvForm" style="display:flex; flex-direction:column; flex:1;">
 											{% csrf_token %}
@@ -732,11 +728,11 @@
 											<input type="file" id="cvInput" name="cv_file" accept=".pdf,.jpg,.jpeg,.png" hidden>
 
 											<div class="info-item">
-												<span class="info-label">Full Name:</span>
+												<span class="info-label">To'liq Ismi:</span>
 												<span class="info-value">{{ teacher.full_name }}</span>
 											</div>
 											<div class="info-item">
-												<span class="info-label">Phone:</span>
+												<span class="info-label">Telefon Raqami:</span>
 												<span class="info-value">{{ teacher.phone }}</span>
 											</div>
 

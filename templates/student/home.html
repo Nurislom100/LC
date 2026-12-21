@@ -1,0 +1,220 @@
+{% extends "student/layout.html" %}
+{% block page %}
+{% include "student/ui-style.html" %}
+<style>
+.stu .avatar {
+    width: 56px; height: 56px; border-radius: 50%; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    background: #e1f0ff; color: #187de4; font-size: 1.5rem; font-weight: 700;
+}
+.stu .card-equal { min-height: 340px; }
+
+/* Dars paneli: holatga qarab rangi o'zgaradi */
+.stu #lessonCard .lesson-panel { background: var(--tile); border-radius: 18px; padding: 2rem 1rem; }
+.stu #lessonCard .lesson-title { font-size: 1.75rem; font-weight: 800; color: #3f4254; margin-bottom: .75rem; }
+.stu #lessonCard .lesson-date { font-size: 1.1rem; color: var(--ink); margin-bottom: .5rem; }
+.stu #lessonCard .lesson-time {
+    display: inline-block; background: #fff; border-radius: 999px;
+    padding: .4rem 1.1rem; font-weight: 600; color: var(--muted);
+}
+.stu #lessonCard[data-state="soon"] .lesson-panel  { background: #fff6e5; }
+.stu #lessonCard[data-state="soon"] .lesson-title  { color: #ffa800; }
+.stu #lessonCard[data-state="today"] .lesson-panel { background: #e9f4ff; }
+.stu #lessonCard[data-state="today"] .lesson-title { color: #3699ff; }
+.stu #lessonCard[data-state="live"] .lesson-panel  { background: #e2f8f7; }
+.stu #lessonCard[data-state="live"] .lesson-title  { color: #1bc5bd; }
+.stu #lessonCard[data-state="next"] .lesson-title  { color: #3f4254; }
+
+/* Ijtimoiy tarmoqlar kartasi */
+.stu .social-wrap {
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 20px;
+}
+.stu .social-text h4 { margin: 0 0 6px 0; font-size: 1.15rem; font-weight: 700; color: #3f4254; }
+.stu .social-text p { margin: 0; font-size: .95rem; color: #7e8299; }
+.stu .social-buttons { display: flex; flex-wrap: wrap; gap: 12px; }
+.stu .social-btn {
+    display: inline-flex; align-items: center; gap: 10px;
+    padding: 12px 22px; border-radius: 12px;
+    font-size: .95rem; font-weight: 600;
+    color: #fff !important; text-decoration: none !important;
+    transition: transform .2s, box-shadow .2s;
+}
+.stu .social-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0,0,0,.15); }
+.stu .social-btn.telegram { background: linear-gradient(135deg, #2aabee, #229ed9); }
+.stu .social-btn.instagram { background: linear-gradient(135deg, #f58529, #dd2a7b 50%, #8134af); }
+@media (max-width: 768px) {
+    .stu .social-wrap { flex-direction: column; align-items: flex-start; }
+    .stu .social-buttons { width: 100%; }
+    .stu .social-btn { flex: 1; justify-content: center; }
+}
+</style>
+
+<div class="stu">
+<div class="row">
+    <!-- 1) O'quvchi kartasi -->
+    <div class="col-lg-6">
+        <div class="card card-custom gutter-b card-equal">
+            <div class="card-header"><div class="card-title"><h3 class="card-label">Mening ma'lumotlarim</h3></div></div>
+            <div class="card-body">
+                {% if person %}
+                <div class="d-flex align-items-center mb-5" style="gap: 16px;">
+                    <div class="avatar">{{ person.full_name|slice:":1"|upper }}</div>
+                    <div>
+                        <div class="font-weight-bolder font-size-h4 text-dark">{{ person.full_name }}</div>
+                        <div class="text-muted">{{ group_titles|default:"-" }}</div>
+                    </div>
+                </div>
+                <div class="info-row"><span>Tug'ilgan sana</span><span>{{ person.birth_date|date:"d.m.Y" }}</span></div>
+                <div class="info-row"><span>Telefon</span><span>{{ person.phone }}</span></div>
+                <div class="info-row"><span>Manzil</span><span>{{ person.address }}</span></div>
+                <div class="info-row"><span>Qo'shilgan sana</span><span>{{ person.date_joined|date:"d.m.Y"|default:"-" }}</span></div>
+                {% else %}
+                <p class="text-muted mb-0">Ma'lumot topilmadi.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- 2) Bugungi dars kartasi -->
+    <div class="col-lg-6">
+        <div class="card card-custom gutter-b card-equal" id="lessonCard" data-state="{{ lesson.state|default:'none' }}">
+            <div class="card-header">
+                <div class="card-title"><h3 class="card-label">Bugungi dars</h3></div>
+                <div class="card-toolbar">
+                    <div {% if groups|length < 2 %}title="Bu filter 2 ta va undan ko'p guruhga qo'shilganingizda ochiladi"{% endif %}>
+                        <select id="lessonGroup" class="form-control form-control-sm" {% if groups|length < 2 %}disabled{% endif %}>
+                            {% for g in groups %}
+                            <option value="{{ g.id }}" {% if lesson and lesson.group_id == g.id %}selected{% endif %}>{{ g.title }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="card-body text-center d-flex flex-column justify-content-center">
+                {% if lesson %}
+                <div class="lesson-panel">
+                    <div id="lessonTitle" class="lesson-title">{{ lesson.title }}</div>
+                    <div id="lessonDate" class="lesson-date">{{ lesson.date }}</div>
+                    <div id="lessonTime" class="lesson-time">{{ lesson.time }}</div>
+                </div>
+                <div class="alert alert-light-warning mt-5 mb-0">Darsga kech qolmasdan kelish esdan chiqmasin!</div>
+                {% else %}
+                <p class="text-muted mb-0">Hozircha faol guruhingiz yo'q.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 3) To'lovlar kartasi -->
+<div class="card card-custom gutter-b">
+    <div class="card-header flex-wrap">
+        <div class="card-title"><h3 class="card-label">To'lovlar</h3></div>
+        <div class="card-toolbar d-flex flex-wrap" style="gap: 8px;">
+            <div {% if groups|length < 2 %}title="Bu filter 2 ta va undan ko'p guruhga qo'shilganingizda ochiladi"{% endif %}>
+                <select id="payGroup" class="form-control form-control-sm" {% if groups|length < 2 %}disabled{% endif %}>
+                    {% for g in groups %}<option value="{{ g.id }}">{{ g.title }}</option>{% endfor %}
+                </select>
+            </div>
+            <select id="payMonth" class="form-control form-control-sm" style="width: auto;">
+                {% for m in months %}<option value="{{ m.0 }}" {% if m.0 == month %}selected{% endif %}>{{ m.1 }}</option>{% endfor %}
+            </select>
+            <select id="payYear" class="form-control form-control-sm" style="width: auto;">
+                {% for y in years %}<option value="{{ y }}" {% if y == year %}selected{% endif %}>{{ y }}</option>{% endfor %}
+            </select>
+        </div>
+    </div>
+    <div class="card-body">
+        {% if groups %}
+        <div class="row">
+            <div class="col-md-3 mb-4"><div class="tile"><div class="tile-title">Guruh narxi</div><div id="payPrice" class="tile-value">-</div></div></div>
+            <div class="col-md-3 mb-4"><div class="tile"><div class="tile-title">Summa</div><div id="payPaid" class="tile-value">-</div></div></div>
+            <div class="col-md-3 mb-4"><div class="tile"><div class="tile-title">Holati</div><span id="payStatus" class="label label-lg label-inline label-light-secondary">-</span></div></div>
+            <div class="col-md-3 mb-4" id="payDebtBox" style="display:none;"><div class="tile"><div class="tile-title">Qarz</div><div id="payDebt" class="tile-value text-danger">-</div></div></div>
+        </div>
+        {% else %}
+        <p class="text-muted mb-0">Hozircha faol guruhingiz yo'q.</p>
+        {% endif %}
+    </div>
+</div>
+
+<!-- 4) Ijtimoiy tarmoqlar kartasi (Center Information'dan avtomatik olinadi) -->
+{% if center_info.tg_channel_url or center_info.instagram_url %}
+<div class="card card-custom gutter-b">
+    <div class="card-body">
+        <div class="social-wrap">
+            <div class="social-text">
+                <h4>Bizni ijtimoiy tarmoqlarda kuzatib boring</h4>
+                <p>O'quv markazimizni ijtimoiy tarmoqlarda ham qo'llab-quvvatlang</p>
+            </div>
+            <div class="social-buttons">
+                {% if center_info.tg_channel_url %}
+                <a href="{{ center_info.tg_channel_url }}" target="_blank" rel="noopener noreferrer" class="social-btn telegram">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                    <span>Telegram kanal</span>
+                </a>
+                {% endif %}
+                {% if center_info.instagram_url %}
+                <a href="{{ center_info.instagram_url }}" target="_blank" rel="noopener noreferrer" class="social-btn instagram">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
+                    <span>Instagram profile</span>
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+</div>
+
+<script>
+(function () {
+    var LESSON_URL = "{% url 'student:lesson-api' %}";
+    var PAY_URL = "{% url 'student:payment-api' %}";
+
+    // --- Dars kartasi: har 30 soniyada server vaqti bo'yicha yangilanadi ---
+    var card = document.getElementById("lessonCard");
+    var lessonGroup = document.getElementById("lessonGroup");
+    if (card && lessonGroup && lessonGroup.value) {
+        function refreshLesson() {
+            fetch(LESSON_URL + "?group=" + encodeURIComponent(lessonGroup.value), { credentials: "same-origin" })
+                .then(function (r) { return r.json(); })
+                .then(function (d) {
+                    if (!d.title) return;
+                    card.dataset.state = d.state;
+                    document.getElementById("lessonTitle").textContent = d.title;
+                    document.getElementById("lessonDate").textContent = d.date;
+                    document.getElementById("lessonTime").textContent = d.time;
+                }).catch(function () {});
+        }
+        lessonGroup.addEventListener("change", refreshLesson);
+        setInterval(refreshLesson, 30000);
+    }
+
+    // --- To'lovlar kartasi ---
+    var pg = document.getElementById("payGroup");
+    if (!pg || !pg.value) return;
+    var pm = document.getElementById("payMonth"), py = document.getElementById("payYear");
+    var cls = { paid: "label-light-success", partial: "label-light-warning", unpaid: "label-light-danger", na: "label-light-secondary" };
+
+    function loadPay() {
+        var qs = new URLSearchParams({ group: pg.value, year: py.value, month: pm.value });
+        fetch(PAY_URL + "?" + qs, { credentials: "same-origin" })
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+                if (d.error) return;
+                document.getElementById("payPrice").textContent = d.price;
+                document.getElementById("payPaid").textContent = d.paid;
+                var st = document.getElementById("payStatus");
+                st.textContent = d.label;
+                st.className = "label label-lg label-inline " + (cls[d.status] || cls.na);
+                document.getElementById("payDebtBox").style.display = d.debt_value > 0 ? "block" : "none";
+                document.getElementById("payDebt").textContent = d.debt;
+            }).catch(function () {});
+    }
+    [pg, pm, py].forEach(function (el) { el.addEventListener("change", loadPay); });
+    loadPay();
+})();
+</script>
+{% endblock %}

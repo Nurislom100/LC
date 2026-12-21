@@ -251,18 +251,6 @@ select.form-select:focus {
                       
                       <!-- Left side: Filters -->
                       <div class="filter-wrapper" style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; flex: 1;">
-                        
-                        <!-- Attendance Date Filter -->
-                        <input 
-                            type="text" 
-                            id="attendanceDateFilter"
-                            name="attendance_date" 
-                            class="attendance-date-input" 
-                            value="{{ request.GET.attendance_date }}"
-                            placeholder="{% trans 'Attendance Date' %}"
-                            readonly
-                            style="flex: 0 0 auto;"> 
-                        
                         <!-- Lesson Days Filter -->
                         <select id="dayFilter" name="day" class="form-select selectpicker" onchange="this.form.submit()" style="flex: 0 0 auto;">
                             <option value="">{% trans "Lesson Days" %}</option>

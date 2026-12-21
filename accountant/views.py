@@ -22,7 +22,8 @@ from datetime import date ,datetime , timedelta
 from django.db import transaction
 from django.core.paginator import Paginator
 from django.urls import reverse_lazy, reverse 
-
+from django.db.models import Q, Sum, F, Case, When, Value, CharField
+from django.db.models.functions import Coalesce
 
 
 class HomeView(TemplateView):
@@ -49,6 +50,8 @@ class HomeView(TemplateView):
         else:
             prev_month_start = datetime(year, month - 1, 1).date()
             prev_month_end = month_start
+
+        total_debt = models.Payment.objects.filter(debt__gt=0).aggregate(total=Sum('debt'))['total'] or 0
         
         # TO'LOVLAR
         payments_count = models.Payment.objects.filter(
@@ -143,7 +146,9 @@ class HomeView(TemplateView):
             # Boshqalar
             'payments_count': payments_count,
             'debtors_count': debtors_count,
-            
+            'debtors_count': debtors_count,
+            'total_debt': total_debt,  # YANGI
+
             # CHART MA'LUMOTLARI
             'chart_data': chart_data,
             'chart_year': chart_year,
@@ -155,6 +160,25 @@ class HomeView(TemplateView):
         
         return context
 
+
+class DebtorsView(TemplateView):
+    template_name = "accountant/base/debtors.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+
+        debtors = list(
+            models.Student.objects
+            .filter(payments__debt__gt=0)
+            .annotate(total_debt=Sum('payments__debt'))
+            .select_related('group')
+            .order_by('-total_debt', 'full_name')
+        )
+
+        context['debtors'] = debtors
+        context['debtors_count'] = len(debtors)
+        context['total_debt'] = sum(d.total_debt for d in debtors)
+        return context
 
 
 def universal_search(request):
@@ -449,15 +473,49 @@ class StudentListView(AccountantPassesTestMixin, ListView):
     paginate_by = 10
 
     def get_queryset(self):
-        queryset = models.Student.objects.filter(status="Active").order_by("id")
+        today = date.today()
+
+        # Tanlangan yil va oy (bo'sh bo'lsa joriy oy)
+        try:
+            year = int(self.request.GET.get("year", today.year))
+            month = int(self.request.GET.get("month", today.month))
+        except ValueError:
+            year, month = today.year, today.month
+        if not 1 <= month <= 12:
+            month = today.month
+
+        queryset = (
+            models.Student.objects.filter(status="Active")
+            .select_related("group")
+            .annotate(
+                paid_this_month=Coalesce(
+                    Sum(
+                        "payments__amount",
+                        filter=Q(
+                            payments__date__year=year,
+                            payments__date__month=month,
+                        ),
+                    ),
+                    Value(0),
+                )
+            )
+            .annotate(
+                pay_state=Case(
+                    When(paid_this_month__gte=F("group__price"), then=Value("paid")),
+                    When(paid_this_month__gt=0, then=Value("partial")),
+                    default=Value("unpaid"),
+                    output_field=CharField(),
+                )
+            )
+            .order_by("id")
+        )
+
         search = self.request.GET.get("search")
         group_id = self.request.GET.get("group")
 
-        # Search filter
         if search:
             queryset = queryset.filter(full_name__icontains=search)
 
-        # Group filter
         if group_id:
             queryset = queryset.filter(group_id=group_id)
 
@@ -465,9 +523,19 @@ class StudentListView(AccountantPassesTestMixin, ListView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        today = date.today()
+        try:
+            selected_year = int(self.request.GET.get("year", today.year))
+            selected_month = int(self.request.GET.get("month", today.month))
+        except ValueError:
+            selected_year, selected_month = today.year, today.month
+
         context['groups'] = models.Group.objects.all()
         context['search'] = self.request.GET.get("search", "")
         context['group_id'] = self.request.GET.get("group", "")
+        context['selected_year'] = selected_year
+        context['selected_month'] = selected_month
+        context['years'] = list(range(today.year - 3, today.year + 2))
         return context
 
 class StudentCreateView(CreateView):

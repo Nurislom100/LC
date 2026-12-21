@@ -9,6 +9,7 @@ urlpatterns = [
     path("cvs/", views.ManagerCVListView.as_view(), name="cv-list"),
     path("archive/", views.Archive_list_view, name="archive-list"),
     path('api/search/', views.universal_search, name='universal-search'),
+    path('debtors/', views.DebtorsView.as_view(), name='debtors'),
     path("manager/settings/<int:pk>/", views.Settings.as_view(), name="group-settings"),
     path('group/<int:pk>/', views.group_detail_function_view, name='group_detail'),
     path('group/<int:group_id>/debtors/', views.group_debtors_view, name='group-debtors'),

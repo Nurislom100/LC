@@ -85,7 +85,7 @@
     /* Stats Grid */
     .stats-grid {
         display: grid;
-        grid-template-columns: repeat(6, 1fr);
+        grid-template-columns: repeat(5, 1fr);
         gap: 15px;
         margin-bottom: 30px;
     }
@@ -224,6 +224,33 @@
         color: #ef4444;
         background: #fee2e2;
     }
+
+    /* Ko'rish tugmasi */
+    .stat-view-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 5px 16px;
+        border-radius: 6px;
+        font-size: 11px;
+        font-weight: 700;
+        text-decoration: none !important;
+        margin: 0 auto;
+        transition: all 0.2s;
+    }
+    .stat-view-btn.purple { background: #f3e8ff; color: #7c3aed; }
+    .stat-view-btn.orange { background: #ffedd5; color: #f59e0b; }
+    .stat-view-btn.yellow { background: #fef9c3; color: #ca8a04; }
+    .stat-view-btn.purple:hover { background: #7c3aed; color: #fff; }
+    .stat-view-btn.orange:hover { background: #f59e0b; color: #fff; }
+    .stat-view-btn.yellow:hover { background: #eab308; color: #fff; }
+
+    .stat-view-btn.red { background: #fee2e2; color: #ef4444; }
+    .stat-view-btn.red:hover { background: #ef4444; color: #fff; }
+    .stat-divider { width: 100%; height: 1px; background: #e5e7eb; margin: 2px 0 10px; }
+    .stat-sub { font-size: 11px; color: #6b7280; font-weight: 600; margin-bottom: 12px; text-align: center; }
+    .stat-sub b { color: #10b981; font-size: 13px; }
+    .stat-value-sm { font-size: 18px; }
 
     /* Dropdown */
     .stat-dropdown {
@@ -383,6 +410,7 @@
 
                         <!-- Stats Cards -->
                         <div class="stats-grid">
+                            <!-- 1. Leads -->
                             <div class="stat-card">
                                 <div class="stat-icon purple">
                                     <span class="svg-icon svg-icon-md">
@@ -392,54 +420,17 @@
                                     </span>
                                 </div>
                                 <div class="stat-content">
-                                    <div class="stat-title">Leads</div>
+                                    <div class="stat-title">LIdlar</div>
                                     <div class="stat-value">{{ leads_count }}</div>
                                 </div>
-                                <div class="stat-change {% if trials_diff >= 0 %}positive{% else %}negative{% endif %}">
-                                    <span>-{{Request_count}}</span>
-                                    <span>/</span>
-                                    <span>{{ leads_count }}</span>
-                                </div>
-                                <div class="stat-dropdown">
-                                    <button class="dropdown-btn">☰</button>
-                                    <div class="dropdown-content">
-                                        <a href="{% url 'manager:lead-list' %}">All Leads</a>
-                                    </div>
-                                </div>
+                                <div class="stat-divider"></div>
+                                <div class="stat-sub">Guruhga qo'shilganlar: <b>{{ active_students_new }}</b></div>
+                                <a href="{% url 'manager:lead-list' %}" class="stat-view-btn purple">Batafsil...</a>
                             </div>
 
-                            <div class="stat-card">
-                                <div class="stat-icon blue">
-                                    <i class="flaticon2-list-2 icon-2x"></i>
-                                </div>
-                                <div class="stat-title">Trail</div>
-                                <div class="stat-value">{{ trials_count }}</div>
-                                <div class="stat-change {% if trials_diff >= 0 %}positive{% else %}negative{% endif %}">
-                                    <span>+{{ trials_count }}</span>
-                                    <span>/</span>
-                                    <span>{{ leads_count }}</span>
-                                </div>
-                            </div>
+                            <!-- 2. (Trail va In Groups Leads kartasiga birlashtirildi) -->
 
-                            <div class="stat-card">
-                                <div class="stat-icon green">       
-                                    <span class="svg-icon svg-icon-md">
-                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512">
-                                            <path d="M320 16a104 104 0 1 1 0 208 104 104 0 1 1 0-208zM96 88a72 72 0 1 1 0 144 72 72 0 1 1 0-144zM0 416c0-70.7 57.3-128 128-128 12.8 0 25.2 1.9 36.9 5.4-32.9 36.8-52.9 85.4-52.9 138.6l0 16c0 11.4 2.4 22.2 6.7 32L32 480c-17.7 0-32-14.3-32-32l0-32zm521.3 64c4.3-9.8 6.7-20.6 6.7-32l0-16c0-53.2-20-101.8-52.9-138.6 11.7-3.5 24.1-5.4 36.9-5.4 70.7 0 128 57.3 128 128l0 32c0 17.7-14.3 32-32 32l-86.7 0zM472 160a72 72 0 1 1 144 0 72 72 0 1 1 -144 0zM160 432c0-88.4 71.6-160 160-160s160 71.6 160 160l0 16c0 17.7-14.3 32-32 32l-256 0c-17.7 0-32-14.3-32-32l0-16z"/>
-                                        </svg>
-                                    </span>
-                                </div>
-                                <div class="stat-content">
-                                    <div class="stat-title">In Groups</div>
-                                    <div class="stat-value">{{ active_students_new }}</div>
-                                </div>
-                                <div class="stat-change {% if leads_diff >= 0 %}positive{% else %}negative{% endif %}">
-                                    <span>+{{ active_students_new }}</span>
-                                    <span>/</span>
-                                    <span>{{ leads_count }}</span>
-                                </div>
-                            </div>
-
+                            <!-- 4. Groups (jami guruhlar soni) -->
                             <div class="stat-card">
                                 <div class="stat-icon orange">            
                                     <span class="svg-icon svg-icon-md">
@@ -449,31 +440,23 @@
                                     </span>
                                 </div>
                                 <div class="stat-content">
-                                    <div class="stat-title">{{ month_name|upper }} Payments</div>
-                                    <div class="stat-value">{{ payments_count }}</div>
+                                    <div class="stat-title">Guruhlar</div>
+                                    <div class="stat-value">{{ group_count }}</div>
                                 </div>
-                                <div class="stat-dropdown">
-                                    <button class="dropdown-btn">☰</button>
-                                    <div class="dropdown-content">
-                                        <a href="{% url 'manager:payment-list' %}">All Payments</a>
-                                    </div>
-                                </div>
+                                <a href="{% url 'manager:group-list' %}" class="stat-view-btn orange">Batafsil...</a>
                             </div>
 
+                            <!-- 5. Teachers (jami o'qituvchilar soni) -->
                             <div class="stat-card">
-                                <div class="stat-icon yellow"><i class="flaticon2-hourglass-1"></i></div>
+                                <div class="stat-icon yellow"><i class="flaticon2-user"></i></div>
                                 <div class="stat-content">
-                                    <div class="stat-title">Frozens</div>
-                                    <div class="stat-value">{{ frozen_count }}</div>
+                                    <div class="stat-title">O'qituvchilar</div>
+                                    <div class="stat-value">{{ teacher_count }}</div>
                                 </div>
-                                <div class="stat-dropdown">
-                                    <button class="dropdown-btn">☰</button>
-                                    <div class="dropdown-content">
-                                        <a href="{% url 'manager:archive-list' %}">All Archives</a>
-                                    </div>
-                                </div>
+                                <a href="{% url 'manager:teacher-list' %}" class="stat-view-btn yellow">Batafsil...</a>
                             </div>
 
+                            <!-- 6. Debtors (o'zgarmagan) -->
                             <div class="stat-card">
                                 <div class="stat-icon red">            
                                     <span class="svg-icon svg-icon-md">
@@ -486,15 +469,27 @@
                                     </span>
                                 </div>
                                 <div class="stat-content">
-                                    <div class="stat-title">Debtors</div>
+                                    <div class="stat-title">Qarzdorlar</div>
                                     <div class="stat-value">{{ debtors_count }}</div>
                                 </div>
-                                <div class="stat-dropdown">
-                                    <button class="dropdown-btn">☰</button>
-                                    <div class="dropdown-content">
-                                        <a href="{% url 'manager:payment-list' %}">All Payments</a>
-                                    </div>
+                                <a href="{% url 'manager:payment-list' %}" class="stat-view-btn purple">Batafsil...</a>
+                            </div>
+
+                            <!-- 7. Qarzdorlar summasi (YANGI) -->
+                            <div class="stat-card">
+                                <div class="stat-icon red">
+                                    <span class="svg-icon svg-icon-md">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-cash-coin" viewBox="0 0 16 16">
+                                            <path fill-rule="evenodd" d="M11 15a4 4 0 1 0 0-8 4 4 0 0 0 0 8m5-4a5 5 0 1 1-10 0 5 5 0 0 1 10 0"/>
+                                            <path d="M1 0a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h4.083q.088-.517.258-1H3a2 2 0 0 0-2-2V3a2 2 0 0 0 2-2h10a2 2 0 0 0 2 2v3.528c.38.34.717.728 1 1.154V1a1 1 0 0 0-1-1z"/>
+                                        </svg>
+                                    </span>
                                 </div>
+                                <div class="stat-content">
+                                    <div class="stat-title">Qarzdorlar summasi</div>
+                                    <div class="stat-value stat-value-sm text-danger">-{{ total_debt|intcomma }} so'm</div>
+                                </div>
+                                <a href="{% url 'manager:debtors' %}" class="stat-view-btn red">Batafsil...</a>
                             </div>
                         </div>
 
@@ -669,17 +664,17 @@ document.addEventListener('DOMContentLoaded', function() {
                 scales: {
                     y: {
                         beginAtZero: true,
-                        max: 50000000,
+                        max: 200000000,
                         grid: { 
                             color: '#f3f4f6',
                             drawBorder: false
                         },
                         ticks: {
                             font: { size: 13 },
-                            stepSize: 10000000,
+                            stepSize: 50000000,
                             callback: function(value) {
                                 if (value === 0) return '0';
-                                if (value % 10000000 === 0) {
+                                if (value % 50000000 === 0) {
                                     return (value / 1000000) + 'mln';
                                 }
                                 return '';

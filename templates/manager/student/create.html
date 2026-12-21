@@ -144,6 +144,22 @@ document.addEventListener("DOMContentLoaded", function() {
         });
     }
 });
+document.addEventListener("DOMContentLoaded", function () {
+    var name = document.getElementById("id_full_name");
+    var login = document.getElementById("id_login");
+    var pass = document.getElementById("id_password");
+    if (!name || !login || !pass) return;
+
+    var loginEdited = !!login.value, passEdited = !!pass.value;   // tahrirlashda yoki xatodan keyin qiymat bor
+    login.addEventListener("input", function () { loginEdited = true; });
+    pass.addEventListener("input", function () { passEdited = true; });
+
+    name.addEventListener("input", function () {
+        var v = name.value.trim().replace(/\s+/g, " ");
+        if (!loginEdited) login.value = v;
+        if (!passEdited) pass.value = v;
+    });
+});
 </script>
 
 <!--end::Body-->

@@ -21,6 +21,9 @@ from django.http import JsonResponse
 from common.models import Notification
 from rest_framework.response import Response
 import os         
+from datetime import date
+from django.db.models import Q, Sum, F, Case, When, Value, CharField
+from django.db.models.functions import Coalesce
 
 ALLOWED_EXT = {".pdf", ".jpg", ".jpeg", ".png"}              # CV
 MAX_SIZE = 10 * 1024 * 1024  # 10 MB                         # CV
@@ -190,13 +193,48 @@ class StudentListView(RoleRequiredMixin, ListView):
     allowed_roles = ['teacher']
 
     def get_queryset(self):
+        today = date.today()
+
+        # Tanlangan yil va oy (bo'sh bo'lsa joriy oy)
+        try:
+            year = int(self.request.GET.get("year", today.year))
+            month = int(self.request.GET.get("month", today.month))
+        except ValueError:
+            year, month = today.year, today.month
+        if not 1 <= month <= 12:
+            month = today.month
+
         # FAQAT SHU TEACHERNING GROUPLARIDAGI STUDENTLAR
         teacher = models.Teacher.objects.get(user=self.request.user)
-        queryset = models.Student.objects.filter(
-            group__teacher=teacher,
-            status="Active"
-        ).select_related('group').order_by("id")
-        
+        queryset = (
+            models.Student.objects.filter(
+                group__teacher=teacher,
+                status="Active"
+            )
+            .select_related('group')
+            .annotate(
+                paid_this_month=Coalesce(
+                    Sum(
+                        "payments__amount",
+                        filter=Q(
+                            payments__date__year=year,
+                            payments__date__month=month,
+                        ),
+                    ),
+                    Value(0),
+                )
+            )
+            .annotate(
+                pay_state=Case(
+                    When(paid_this_month__gte=F("group__price"), then=Value("paid")),
+                    When(paid_this_month__gt=0, then=Value("partial")),
+                    default=Value("unpaid"),
+                    output_field=CharField(),
+                )
+            )
+            .order_by("id")
+        )
+
         # Search
         search = self.request.GET.get("search")
         if search:
@@ -211,15 +249,26 @@ class StudentListView(RoleRequiredMixin, ListView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        today = date.today()
+        try:
+            selected_year = int(self.request.GET.get("year", today.year))
+            selected_month = int(self.request.GET.get("month", today.month))
+        except ValueError:
+            selected_year, selected_month = today.year, today.month
+
         # FAQAT SHU TEACHERNING GROUPLARI dropdown uchun
         teacher = models.Teacher.objects.get(user=self.request.user)
         context['groups'] = models.Group.objects.filter(
-            teacher=teacher, 
+            teacher=teacher,
             status="Active"
         )
         context['search'] = self.request.GET.get("search", "")
         context['group_id'] = self.request.GET.get("group", "")
+        context['selected_year'] = selected_year
+        context['selected_month'] = selected_month
+        context['years'] = list(range(today.year - 3, today.year + 2))
         return context
+
 
 
 class StudentDetailView(RoleRequiredMixin, DetailView):

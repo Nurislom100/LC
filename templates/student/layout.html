@@ -1,0 +1,104 @@
+{% extends "base/base.html" %}
+{% load static %}
+
+{% block content %}
+
+<body id="kt_body" class="header-fixed header-mobile-fixed subheader-enabled subheader-fixed aside-enabled aside-fixed page-loading">
+    {% include "parts/header-mobile.html" %}
+    <div class="d-flex flex-column flex-root">
+        <div class="d-flex flex-row flex-column-fluid page">
+            {% include "student/parts/aside.html" %}
+            <div class="d-flex flex-column flex-row-fluid wrapper" id="kt_wrapper">
+                {% include "student/parts/student-header.html" %}
+                <div class="content d-flex flex-column flex-column-fluid" id="kt_content">
+                    <div class="d-flex flex-column-fluid">
+                        <div class="container">
+                            {% block page %}{% endblock %}
+                        </div>
+                    </div>
+                </div>
+                {% include "parts/footer.html" %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Login / parolni o'zgartirish oynasi (headerdan tashqarida, body ichida) -->
+    <div class="modal fade" id="kt_login_password_update_modal" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered" role="document">
+            <form id="credForm" class="modal-content" style="border-radius: 20px; overflow: hidden;">
+                {% csrf_token %}
+                <div class="modal-header">
+                    <h5 class="modal-title font-weight-bolder">Login / Parolni o'zgartirish</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Yopish">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <div id="credMsg" class="alert d-none"></div>
+                    <div class="form-group">
+                        <label>Yangi login</label>
+                        <input type="text" name="login" class="form-control" value="{{ request.user.username }}" autocomplete="off" required>
+                    </div>
+                    <div class="form-group mb-0">
+                        <label>Yangi parol</label>
+                        <input type="text" name="password" class="form-control" autocomplete="new-password" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-dismiss="modal">Bekor qilish</button>
+                    <button type="submit" class="btn btn-primary font-weight-bold">Saqlash</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+    (function () {
+        var form = document.getElementById("credForm");
+        var box = document.getElementById("credMsg");
+        var btn = form.querySelector('button[type="submit"]');
+
+        function show(text, ok) {
+            box.textContent = text;
+            box.className = "alert " + (ok ? "alert-light-success" : "alert-light-danger");
+        }
+
+        form.addEventListener("submit", function (e) {
+            e.preventDefault();
+            btn.disabled = true;
+            fetch("{% url 'student:account-update' %}", {
+                method: "POST",
+                body: new FormData(form),
+                credentials: "same-origin",
+                headers: { "X-Requested-With": "XMLHttpRequest" }
+            })
+            .then(function (r) {
+                return r.text().then(function (t) {
+                    try { return JSON.parse(t); }
+                    catch (err) { throw new Error("Server javobi: " + r.status); }
+                });
+            })
+            .then(function (d) {
+                if (d.ok) {
+                    show("Login va parol yangilandi. Yangi login: " + d.login, true);
+                    setTimeout(function () { location.reload(); }, 1800);
+                } else {
+                    show(d.error, false);
+                    btn.disabled = false;
+                }
+            })
+            .catch(function (err) {
+                show(err.message || "Xatolik yuz berdi, qayta urinib ko'ring.", false);
+                btn.disabled = false;
+            });
+        });
+
+        // Oyna qayta ochilganda eski xabar ko'rinmasin
+        if (window.jQuery) {
+            window.jQuery("#kt_login_password_update_modal").on("hidden.bs.modal", function () {
+                box.className = "alert d-none";
+                btn.disabled = false;
+            });
+        }
+    })();
+    </script>
+</body>
+{% endblock %}

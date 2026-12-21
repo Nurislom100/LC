@@ -1,0 +1,96 @@
+{% extends "base/base.html" %}
+{% load static %}
+{% block content %}
+{% load humanize %}
+
+<body id="kt_body" class="header-fixed header-mobile-fixed subheader-enabled subheader-fixed aside-enabled aside-fixed page-loading">
+
+<style>
+    body, #kt_body { margin: 0 !important; padding: 0 !important; background: #f5f7fa !important; }
+    .content { padding-top: 0 !important; margin-top: 0 !important; }
+    .container { padding-top: 20px !important; max-width: 1400px; }
+
+    .debtors-card { background: #fff; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); overflow: hidden; }
+    .debtors-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; padding: 18px 24px; border-bottom: 1px solid #eef0f4; }
+    .debtors-head h5 { margin: 0; font-weight: 700; color: #1f2937; }
+    .debtors-total { font-size: 14px; color: #6b7280; }
+    .debtors-total b { color: #ef4444; font-size: 16px; }
+    .debtors-table { width: 100%; border-collapse: collapse; }
+    .debtors-table th { text-align: left; padding: 12px 24px; font-size: 11px; text-transform: uppercase; letter-spacing: .8px; color: #6b7280; background: #f9fafb; }
+    .debtors-table td { padding: 14px 24px; border-top: 1px solid #f1f2f6; color: #1f2937; font-size: 14px; }
+    .debtors-table tbody tr:hover { background: #fafbff; }
+    .debt-amount { color: #ef4444; font-weight: 700; white-space: nowrap; }
+    .debtors-empty { padding: 40px; text-align: center; color: #6b7280; }
+    .back-link { display: inline-block; margin-bottom: 15px; color: #7c3aed; font-weight: 600; text-decoration: none; }
+</style>
+
+<!--begin::Header Mobile-->
+{% include 'accountant/parts/header-mobile.html' %}
+<!--end::Header Mobile-->
+
+<div class="d-flex flex-column flex-root">
+    <div class="d-flex flex-row flex-column-fluid page">
+        {% include 'accountant/parts/aside.html' %}
+
+        <div class="d-flex flex-column flex-row-fluid wrapper" id="kt_wrapper">
+            {% include 'accountant/parts/header.html' %}
+
+            <div class="content d-flex flex-column flex-column-fluid" id="kt_content">
+                <div class="d-flex flex-column-fluid">
+                    <div class="container">
+
+                        {% url 'accountant:home' as home_url %}
+                        {% if home_url %}<a href="{{ home_url }}" class="back-link">&larr; Dashboard</a>{% endif %}
+
+                        <div class="debtors-card">
+                            <div class="debtors-head">
+                                <h5>Qarzdorlar</h5>
+                                <div class="debtors-total">
+                                    Jami: {{ debtors_count }} ta o'quvchi &middot;
+                                    Qarzdorlik summasi: <b>-{{ total_debt|intcomma }} so'm</b>
+                                </div>
+                            </div>
+
+                            {% if debtors %}
+                            <div style="overflow-x:auto;">
+                                <table class="debtors-table">
+                                    <thead>
+                                        <tr>
+                                            <th>#</th>
+                                            <th>O'quvchining ismi</th>
+                                            <th>Telefon raqami</th>
+                                            <th>Guruhi</th>
+                                            <th>Qarzdorlik summasi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for student in debtors %}
+                                        <tr>
+                                            <td>{{ forloop.counter }}</td>
+                                            <td>{{ student.full_name }}</td>
+                                            <td>{{ student.phone }}</td>
+                                            <td>{{ student.group.title }}</td>
+                                            <td class="debt-amount">-{{ student.total_debt|intcomma }} so'm</td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                            {% else %}
+                            <div class="debtors-empty">Qarzdor o'quvchilar yo'q</div>
+                            {% endif %}
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+            {% include 'parts/footer.html' %}
+        </div>
+    </div>
+</div>
+
+{% include 'parts/user-panel.html' %}
+{% include 'parts/scrolltop.html' %}
+
+{% endblock %}

@@ -1,30 +1,12 @@
 {% extends "base/base.html" %}
 {% load static %}
+{% load i18n %}
 {% block content %}
 {% load humanize %}
 <!--begin::Head-->
 <!--end::Head-->
 <style>
-/* Gorizontal scroll va o'ng panellarni butunlay yopish */
-html, body {
-    max-width: 100% !important;
-    overflow-x: hidden !important;
-}
-
-/* Offcanvas hamda foydalanuvchi va debug panellarini bloklash */
-.offcanvas, 
-.offcanvas-right, 
-#kt_offcanvas_toolbar,
-#kt_quick_user,
-.djdt-panel,
-#djDebug {
-    display: none !important;
-    visibility: hidden !important;
-    opacity: 0 !important;
-    pointer-events: none !important;
-}
-
-.card-toolbar{
+.card-toolbar {
   padding-left: 10px;
 }
 select.form-select {
@@ -82,28 +64,26 @@ select.form-select:focus {
     box-shadow: 0 2px 4px rgba(0,0,0,0.1);
 }
 
-/* Mobil qurilmalar uchun Search qismini markazlashtirish va moslash */
-@media (max-width: 768px) {
-    .student-search-row {
-        padding: 0 15px !important;
-        margin: 0 !important;
-        width: 100% !important;
-    }
-
-    .student-search-col {
-        padding: 0 !important;
-        margin: 0 0 10px 0 !important;
-        max-width: 100% !important;
-        flex: 0 0 100% !important;
-    }
-
-    .student-search-btn {
-        width: 100% !important;
-        margin: 0 !important;
-        display: flex !important;
-        justify-content: center !important;
-        align-items: center !important;
-    }
+/* To'lov holati belgisi */
+.pay-status {
+    display: inline-block;
+    padding: 6px 14px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+.pay-status.paid {
+    background: #d1fae5;
+    color: #059669;
+}
+.pay-status.partial {
+    background: #fef3c7;
+    color: #d97706;
+}
+.pay-status.unpaid {
+    background: #fee2e2;
+    color: #dc2626;
 }
 
 /* Responsive for smaller screens */
@@ -117,30 +97,69 @@ select.form-select:focus {
     }
 }
 
+/* ⭐ MOBIL REJIM UCHUN USER-PANEL VA SEARCH TUGMALARI STRUCTURA MOSLASHUVI */
 @media (max-width: 768px) {
-    .filter-row {
-        flex-direction: column;
-        align-items: stretch !important;
+    /* Sahifa gorizontal surilib ketmasligi va User Panel joyida qolishi uchun */
+    html, body, .d-flex.flex-root, .page, #kt_wrapper, .content, .container {
+        max-width: 100vw !important;
+        overflow-x: hidden !important;
     }
-    
-    select.form-select {
+
+    /* Faqat jadvalning o'zi o'ng-chapga suriladi */
+    .table-responsive {
+        display: block !important;
         width: 100% !important;
-        max-width: 100%;
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch;
     }
-    
-    .reset-btn {
-        width: 100%;
-        justify-content: center;
+
+    /* Search va uning tugmalarini ortalashtirish va tekislash */
+    .search-form-row {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: center !important;
+        width: 100% !important;
+        margin: 0 auto 15px auto !important;
+        padding: 0 15px !important;
+    }
+
+    .search-input-col {
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 0 0 10px 0 !important;
+        padding: 0 !important;
+    }
+
+    .search-buttons-wrapper {
+        display: flex !important;
+        width: 100% !important;
+        justify-content: space-between !important;
+        gap: 10px !important;
+    }
+
+    .search-buttons-wrapper .btn,
+    .search-buttons-wrapper .card-toolbar {
+        flex: 1 !important;
+        padding-left: 0 !important;
+    }
+
+    .search-buttons-wrapper .btn,
+    .search-buttons-wrapper .card-toolbar a {
+        width: 100% !important;
+        display: flex !important;
+        justify-content: center !important;
+        align-items: center !important;
+        text-align: center !important;
+        margin-right: 0 !important;
     }
 }
 </style>
 <!--begin::Body-->
 <body id="kt_body" class="header-fixed header-mobile-fixed subheader-enabled subheader-fixed aside-enabled aside-fixed aside-minimize-hoverable page-loading">
   <!--begin::Main-->
-  <!--begin::Header Mobile-->
-  {% include "parts/header-mobile.html" %}
-  <!--end::Header Mobile-->
   <div class="d-flex flex-column flex-root">
+    {% include 'teacher/parts/header-mobile.html' %}
     <!--begin::Page-->
     <div class="d-flex flex-row flex-column-fluid page">
       <!--begin::Aside-->
@@ -156,6 +175,64 @@ select.form-select:focus {
           <div class="d-flex flex-column-fluid">
             <div class="container">
 
+              <!--begin::Filter card (alohida)-->
+              <div class="row">
+                <div class="col-md-12">
+                  <div class="card card-custom gutter-b">
+                    <div class="card-body py-5">
+                      <form method="get" id="filterForm">
+                        {% if request.GET.search %}
+                          <input type="hidden" name="search" value="{{ request.GET.search }}">
+                        {% endif %}
+                        <div class="filter-row" style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center;">
+
+                          <!-- Yil -->
+                          <select name="year" class="form-select" onchange="this.form.submit()" style="width: auto; flex: 0 0 auto; min-width: 110px;">
+                              {% for y in years %}
+                                  <option value="{{ y }}" {% if selected_year == y %}selected{% endif %}>{{ y }}</option>
+                              {% endfor %}
+                          </select>
+
+                          <!-- Oy -->
+                          <select name="month" class="form-select" onchange="this.form.submit()" style="width: auto; flex: 0 0 auto; min-width: 140px;">
+                              <option value="1" {% if selected_month == 1 %}selected{% endif %}>Yanvar</option>
+                              <option value="2" {% if selected_month == 2 %}selected{% endif %}>Fevral</option>
+                              <option value="3" {% if selected_month == 3 %}selected{% endif %}>Mart</option>
+                              <option value="4" {% if selected_month == 4 %}selected{% endif %}>Aprel</option>
+                              <option value="5" {% if selected_month == 5 %}selected{% endif %}>May</option>
+                              <option value="6" {% if selected_month == 6 %}selected{% endif %}>Iyun</option>
+                              <option value="7" {% if selected_month == 7 %}selected{% endif %}>Iyul</option>
+                              <option value="8" {% if selected_month == 8 %}selected{% endif %}>Avgust</option>
+                              <option value="9" {% if selected_month == 9 %}selected{% endif %}>Sentabr</option>
+                              <option value="10" {% if selected_month == 10 %}selected{% endif %}>Oktabr</option>
+                              <option value="11" {% if selected_month == 11 %}selected{% endif %}>Noyabr</option>
+                              <option value="12" {% if selected_month == 12 %}selected{% endif %}>Dekabr</option>
+                          </select>
+
+                          <!-- Group select -->
+                          <select name="group" class="form-select selectpicker" onchange="this.form.submit()" style="width: auto; flex: 0 0 auto;">
+                              <option value="">{% trans "All Groups" %}</option>
+                              {% for group in groups %}
+                                  <option value="{{ group.id }}" {% if request.GET.group == group.id|stringformat:"s" %}selected{% endif %}>
+                                      {{ group.title }}
+                                  </option>
+                              {% endfor %}
+                          </select>
+
+                          <!-- Reset button (istalgan filter ishlatilsa chiqadi) -->
+                          {% if request.GET.group or request.GET.month or request.GET.year or request.GET.search %}
+                              <button type="button" class="reset-btn" onclick="window.location.href='{% url 'teacher:student-list' %}'" style="flex: 0 0 auto;">
+                                  <i class="fas fa-redo"></i> {% trans "Reset All" %}
+                              </button>
+                          {% endif %}
+                        </div>
+                      </form>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <!--end::Filter card-->
+
               <div class="row">
 
                 <div class="col-md-12">
@@ -165,42 +242,28 @@ select.form-select:focus {
                     <div class="card-header border-0 py-5">
 
                       <h3 class="card-title align-items-start flex-column">
-                        <span class="card-label font-weight-bolder text-dark">students</span>
-                        <small class='mt-2'>Total: {{ page_obj.paginator.count }}</small>
+                        <span class="card-label font-weight-bolder text-dark">{% trans "students" %}</span>
+                        <small class='mt-2'>{% trans "Total" %}: {{ page_obj.paginator.count }}</small>
                       </h3>
-                      <form method="get" id="filterForm">
-                          <div class="filter-row" style="display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 15px; align-items: center; justify-content: flex-end;">
-                              
-                              <!-- Group select -->
-                              <select name="group" class="form-select selectpicker" onchange="this.form.submit()" style="width: auto; flex: 0 0 auto;">
-                                  <option value="">All Groups</option>
-                                  {% for group in groups %}
-                                      <option value="{{ group.id }}" {% if request.GET.group == group.id|stringformat:"s" %}selected{% endif %}>
-                                          {{ group.title }}
-                                      </option>
-                                  {% endfor %}
-                              </select>
-                              <!-- Reset button -->
-                              {% if request.GET.group %}
-                                  <button type="button" class="reset-btn" onclick="window.location.href='{% url 'teacher:tstudent-list' %}'" style="flex: 0 0 auto;">
-                                      <i class="fas fa-redo"></i> Reset All
-                                  </button>
-                              {% endif %}
-                          </div>
-                      </form>
                     </div>
                     <form method="get">
-                      <div class="form-group row student-search-row">
-                          <div class="col-lg-3 col-md-9 col-sm-12 mb-lg-0 mb-6 student-search-col ml-lg-10">
-                              <input type="text" class="form-control datatable-input" placeholder="Search" value="{{request.GET.search}}" name="search" data-col-index="0"/>
+                      {% if request.GET.group %}<input type="hidden" name="group" value="{{ request.GET.group }}">{% endif %}
+                      {% if request.GET.month %}<input type="hidden" name="month" value="{{ request.GET.month }}">{% endif %}
+                      {% if request.GET.year %}<input type="hidden" name="year" value="{{ request.GET.year }}">{% endif %}
+                      <div class="form-group row search-form-row align-items-center">
+                          <div class="col-lg-3 col-md-9 col-sm-12 mb-lg-0 mb-6 ml-10 search-input-col">
+                              <input type="text" class="form-control datatable-input" placeholder="{% trans 'Search' %}" value="{{request.GET.search}}" name="search" data-col-index="0"/>
                           </div>
 
-                          <button type="submit" class="btn btn-primary font-weight-bolder student-search-btn ml-lg-7 mb-1">
-                              <span class="nav-icon mr-2">
-                                  <i class="fas fa-search"></i>
-                              </span>
-                              <span class="nav-text">Search</span>
-                          </button>
+                          <!-- Kompyuterda inline (yonma-yon), mobil ekranda ustun bo'lib moslashuvchi wrapper -->
+                          <div class="search-buttons-wrapper d-flex align-items-center">
+                              <button type="submit" class="btn btn-primary font-weight-bolder btn-search-action mr-3">
+                                  <span class="nav-icon mr-1">
+                                      <i class="fas fa-search"></i>
+                                  </span>
+                                  <span class="nav-text">{% trans "Search" %}</span>
+                              </button>
+                          </div>
                       </div>
                     </form>
                     <!--end::Header-->
@@ -213,12 +276,13 @@ select.form-select:focus {
                           <table class="table table-head-custom table-head-bg table-borderless table-vertical-center">
                             <thead>
                               <tr class="text-left text-uppercase">
-                                <th style="min-width: 100px">Full name</th>
-                                <th style="min-width: 100px">Group</th>
-                                <th style="min-width: 100px">Birth date</th>
-                                <th style="min-width: 100px">Phone number</th>
-                                <th style="min-width: 100px">Address</th>
-                                <th style="min-width: 100px">Balance</th>
+                                <th style="min-width: 140px">{% trans "Full name" %}</th>
+                                <th style="min-width: 100px">{% trans "Group" %}</th>
+                                <th style="min-width: 110px">{% trans "Birth date" %}</th>
+                                <th style="min-width: 120px">{% trans "Phone number" %}</th>
+                                <th style="min-width: 120px">{% trans "Address" %}</th>
+                                <th style="min-width: 110px">{% trans "Balance" %}</th>
+                                <th style="min-width: 120px">Holati</th>
                               </tr>
                             </thead>
                             <tbody>
@@ -248,18 +312,27 @@ select.form-select:focus {
                                 <td>
                                   <span class="text-dark-75 font-weight-bolder d-block font-size-lg">{{object.balance| intcomma}} UZS</span>
                                 </td>
+                                <td>
+                                  {% if object.pay_state == "paid" %}
+                                    <span class="pay-status paid">To'langan</span>
+                                  {% elif object.pay_state == "partial" %}
+                                    <span class="pay-status partial">Qisman</span>
+                                  {% else %}
+                                    <span class="pay-status unpaid">To'lanmagan</span>
+                                  {% endif %}
+                                </td>
                               </tr>
                               {% endfor %}
                             </tbody>
                           </table>
-                          {% else %}
-                          {% include "parts/nothing-found.html" %}
-                          {% endif %}
                         </div>
                         <!--end::Table-->
+                        {% else %}
+                        {% include "parts/nothing-found.html" %}
+                        {% endif %}
                       </div>
                       {% if page_obj.paginator.num_pages > 1 %}
-                      {%include 'parts/pagination.html' %}
+                      {% include 'parts/pagination.html' %}
                       {% endif %}
                     </div>
                     <!--end::Body-->
@@ -272,7 +345,8 @@ select.form-select:focus {
             <!-- .container -->
           </div> <!-- .d-flex.flex-column-fluid -->
         </div>
-        <!--end::Content--> <!--begin::Footer-->
+        <!--end::Content--> 
+        <!--begin::Footer-->
         {% include "parts/footer.html" %}
         <!--end::Footer-->
       </div>
@@ -283,21 +357,9 @@ select.form-select:focus {
   <!--end::Main-->
   <!-- begin::User Panel-->
   {% include "parts/user-panel.html" %}
-  <!--begin::Quick Cart-->
-  <!--end::Quick Cart-->
-  <!--begin::Quick Panel-->
-  <!--end::Quick Panel-->
-  <!--begin::Chat Panel-->
-  <!--end::Chat Panel-->
   <!--begin::Scrolltop-->
   {% include "parts/scrolltop.html" %}
   <!--end::Scrolltop-->
-  <!--begin::Sticky Toolbar-->
-  <!--end::Sticky Toolbar-->
-  <!--begin::Demo Panel-->
-  <!--end::Demo Panel-->
-
-
 </body>
 <!--end::Body-->
 {% endblock %}

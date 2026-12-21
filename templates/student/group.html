@@ -1,0 +1,116 @@
+{% extends "student/layout.html" %}
+{% block page %}
+{% include "student/ui-style.html" %}
+<style>
+.stu .day-grid { display: flex; flex-wrap: wrap; gap: 12px; }
+.stu .day-tile { width: 76px; background: var(--tile); border-radius: 16px; padding: .85rem .4rem; text-align: center; }
+.stu .day-tile .d { font-weight: 700; font-size: 1.1rem; color: var(--ink); line-height: 1.2; }
+.stu .day-tile .wd { font-size: .8rem; color: var(--muted); margin-bottom: .6rem; }
+.stu .mark {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 34px; height: 34px; border-radius: 50%; font-weight: 700;
+}
+.stu .mark-ok    { background: #c9f7f5; color: #0bb7af; }
+.stu .mark-no    { background: #ffe2e5; color: #f64e60; cursor: help; }
+.stu .mark-none  { color: var(--muted); }
+.stu .mark-grade { background: #e1f0ff; color: #187de4; width: auto; min-width: 34px; padding: 0 .65rem; border-radius: 999px; }
+
+.stu .rank {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 32px; height: 32px; border-radius: 50%; font-weight: 700; color: var(--muted);
+}
+.stu .rank-1 { background: #fff4de; color: #d98e00; }
+.stu .rank-2 { background: #eef0f6; color: #5f6477; }
+.stu .rank-3 { background: #ffeadb; color: #c2692a; }
+.stu .row-me td { background: #f0f7ff; font-weight: 700; }
+</style>
+
+<div class="stu">
+<div class="d-flex align-items-center mb-6" style="gap: 12px;">
+    <a href="{% url 'student:groups' %}" class="btn btn-icon btn-light btn-sm" title="Guruhlarga qaytish">←</a>
+    <h3 class="font-weight-bolder m-0 text-dark">{{ group.title }}</h3>
+</div>
+
+<ul class="nav nav-pills mb-6">
+    <li class="nav-item"><a class="nav-link {% if section == 'attendance' %}active{% endif %}" href="{% url 'student:group-attendance' group.id %}">Davomat</a></li>
+    <li class="nav-item"><a class="nav-link {% if section == 'grades' %}active{% endif %}" href="{% url 'student:group-grades' group.id %}">Baholash</a></li>
+    <li class="nav-item"><a class="nav-link {% if section == 'rating' %}active{% endif %}" href="{% url 'student:group-rating' group.id %}">Reyting</a></li>
+</ul>
+
+<div class="card card-custom gutter-b">
+    <div class="card-header flex-wrap">
+        <div class="card-title">
+            <h3 class="card-label">{% if section == 'attendance' %}Davomat{% elif section == 'grades' %}Baholash{% else %}Reyting{% endif %}</h3>
+        </div>
+        <form method="get" class="card-toolbar d-flex" style="gap: 8px;">
+            <select name="month" class="form-control form-control-sm" style="width:auto;" onchange="this.form.submit()">
+                {% for m in months %}<option value="{{ m.0 }}" {% if m.0 == month %}selected{% endif %}>{{ m.1 }}</option>{% endfor %}
+            </select>
+            <select name="year" class="form-control form-control-sm" style="width:auto;" onchange="this.form.submit()">
+                {% for y in years %}<option value="{{ y }}" {% if y == year %}selected{% endif %}>{{ y }}</option>{% endfor %}
+            </select>
+        </form>
+    </div>
+
+    <div class="card-body">
+    {% if section == 'rating' %}
+        <div class="table-wrap">
+            <div class="table-responsive">
+                <table class="table">
+                    <thead><tr><th style="width:80px;">#</th><th>O'quvchi</th><th>O'rtacha baho</th><th>Baholar soni</th></tr></thead>
+                    <tbody>
+                    {% for r in rows %}
+                    <tr {% if r.me %}class="row-me"{% endif %}>
+                        <td><span class="rank {% if r.rank == 1 %}rank-1{% elif r.rank == 2 %}rank-2{% elif r.rank == 3 %}rank-3{% endif %}">{{ r.rank }}</span></td>
+                        <td>{{ r.name }}{% if r.me %} <span class="label label-inline label-light-primary ml-2">Siz</span>{% endif %}</td>
+                        <td>{{ r.avg }}</td>
+                        <td>{{ r.n }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="4" class="text-center text-muted">Ma'lumot yo'q</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    {% else %}
+        {% if columns %}
+        <div class="day-grid">
+            {% for c in columns %}
+            <div class="day-tile">
+                <div class="d">{{ c.day }}</div>
+                <div class="wd">{{ c.wd }}</div>
+                {% if section == 'attendance' %}
+                    {% if c.mark == 'present' %}<span class="mark mark-ok" title="Kelgan">✓</span>
+                    {% elif c.mark == 'absent' %}<span class="mark mark-no" title="Kelmagan">✗</span>
+                    {% else %}<span class="mark mark-none">-</span>{% endif %}
+                {% else %}
+                    {% if c.mark == 'grade' %}<span class="mark mark-grade">{{ c.value }}</span>
+                    {% elif c.mark == 'absent' %}<span class="mark mark-no" title="Siz bu darsga kelmadingiz">✗</span>
+                    {% else %}<span class="mark mark-none">-</span>{% endif %}
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+
+        {% if section == 'attendance' %}
+        <div class="row mt-8">
+            <div class="col-sm-4 mb-3"><div class="tile"><div class="tile-title">Kelgan</div><div class="tile-value text-success">{{ present }}</div></div></div>
+            <div class="col-sm-4 mb-3"><div class="tile"><div class="tile-title">Kelmagan</div><div class="tile-value text-danger">{{ absent }}</div></div></div>
+            <div class="col-sm-4 mb-3"><div class="tile"><div class="tile-title">Davomat</div><div class="tile-value">{% if percent is not None %}{{ percent }}%{% else %}-{% endif %}</div></div></div>
+        </div>
+        {% else %}
+        <div class="row mt-8">
+            <div class="col-sm-4"><div class="tile"><div class="tile-title">O'rtacha baho</div><div class="tile-value">{% if average is not None %}{{ average }}{% else %}-{% endif %}</div></div></div>
+        </div>
+        {% endif %}
+
+        {% else %}
+        <p class="text-muted mb-0">Bu oyda dars kunlari yo'q.</p>
+        {% endif %}
+    {% endif %}
+    </div>
+</div>
+</div>
+{% endblock %}

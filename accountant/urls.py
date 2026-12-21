@@ -4,6 +4,7 @@ app_name = "accountant"
 
 urlpatterns = [
     path("", views.HomeView.as_view(), name='home'),
+    path('debtors/', views.DebtorsView.as_view(), name='debtors'),
     path('api/search/', views.universal_search, name='universal-search'),
     path("manager/settings/<int:pk>/", views.Settings.as_view(), name="group-settings"),
     path('group/<int:pk>/', views.group_detail_function_view, name='group_detail'),

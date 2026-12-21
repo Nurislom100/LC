@@ -24,8 +24,18 @@ class UserForm(UserCreationForm):
             "teacher_profile" : forms.Select(attrs={"class" : "form-control", "id" : "kt_select2_3"}),
             "password1" : forms.PasswordInput(attrs={"class" : "form-control","id" : "kt_select2_3", "placeholder" : "Please write a password"}),
             "password2" : forms.PasswordInput(attrs={"class" : "form-control","id" : "kt_select2_3" ,"placeholder" : "Please write a password retry"}),
-
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # O'quvchi akkaunti faqat Reception orqali (o'quvchi qo'shishda) yaratiladi,
+        # shuning uchun Manager formasida "Student" roli ko'rsatilmaydi.
+        # Istisno: mavjud o'quvchi akkaunti tahrirlanayotgan bo'lsa, roli ro'yxatda qoladi.
+        editing_student = bool(self.instance and self.instance.pk and self.instance.role == 'student')
+        if not editing_student:
+            self.fields['role'].choices = [
+                choice for choice in self.fields['role'].choices if choice[0] != 'student'
+            ]
 
     def save(self, commit=True):
         user = super().save(commit=False)
@@ -34,7 +44,6 @@ class UserForm(UserCreationForm):
         if commit:
             user.save()
         return user
-
 
 class TeacherForm(forms.ModelForm):
     class Meta:
@@ -108,8 +117,24 @@ class GroupForm(forms.ModelForm):
             "price" : forms.TextInput(attrs={"class" : "form-control", "placeholder" : "Price"}),
 
         }
+from django import forms
+from django.db import transaction
+
+from common import models
+from helpers.credentials import encrypt_password, decrypt_password, normalize_login
+# `widget` importi sizda qanday bo'lsa, shunday qoldiring
+
 
 class StudentForm(forms.ModelForm):
+    login = forms.CharField(
+        required=False, label="Login",
+        widget=forms.TextInput(attrs={"class": "form-control", "placeholder": "Login", "autocomplete": "off"}),
+    )
+    password = forms.CharField(
+        required=False, label="Parol",
+        widget=forms.TextInput(attrs={"class": "form-control", "placeholder": "Parol", "autocomplete": "off"}),
+    )
+
     class Meta:
         model = models.Student
         fields = [
@@ -118,27 +143,109 @@ class StudentForm(forms.ModelForm):
             "group",
             "phone",
             "address",
-            "group",
             "balance",
             "date_joined",
             "status",
         ]
         widgets = {
-            "full_name" : forms.TextInput(attrs={"class" : "form-control", "placeholder" : "Full name"}),
-            "birth_date" : widget.DateWidget(attrs={"class" : "form-control", "id": "kt_datetimepicker_3"}),
-            "group": forms.Select(attrs={"class" : "form-control", "id" : "kt_select2_2"}), 
-            "phone" : forms.TelInput(attrs={"class" : "form-control", "placeholder" : "Phone"}),
-            "address" : forms.TextInput(attrs={"class" : "form-control", "placeholder" : "Address"}),
-            "group" : forms.Select(attrs={"class" : "form-control", "placeholder" : "group", "id": "kt_select2_2"}),
-            "balance" : forms.TextInput(attrs={"class" : "form-control", "placeholder": "balance"}),
-            "date_joined": forms.DateInput(attrs={"type": "date", "class": "form-control"}),
-            "status" : forms.Select(attrs={"class" : "form-control", "id": "kt_select2_2"}),
-            "date_joined" : widget.DateWidget(attrs={"class" : "form-control", "id": "kt_datetimepicker_2"}),
-            
+            "full_name": forms.TextInput(attrs={"class": "form-control", "placeholder": "Full name"}),
+            "birth_date": widget.DateWidget(attrs={"class": "form-control", "id": "kt_datetimepicker_3", "autocomplete": "off"}),
+            "group": forms.Select(attrs={"class": "form-control", "id": "kt_select2_2"}),
+            "phone": forms.TelInput(attrs={"class": "form-control", "placeholder": "Phone"}),
+            "address": forms.TextInput(attrs={"class": "form-control", "placeholder": "Address"}),
+            "balance": forms.TextInput(attrs={"class": "form-control", "placeholder": "balance"}),
+            "date_joined": widget.DateWidget(attrs={"class": "form-control", "id": "kt_datetimepicker_2", "autocomplete": "off"}),
+            "status": forms.Select(attrs={"class": "form-control", "id": "kt_select2_2"}),
         }
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._own_user = None
+        if self.instance.pk:
+            user = self._find_own_user()
+            if user:
+                self.fields["login"].initial = user.username
+                self.fields["password"].initial = decrypt_password(user.plain_password_enc)
 
+    def _find_own_user(self):
+        """Tahrirda: shu o'quvchining akkaunti.
+        Yangi qo'shishda: shu odamning (ism + telefon) mavjud akkaunti."""
+        inst = self.instance
+        if inst.pk:
+            if inst.user_id:
+                return inst.user
+            return models.BaseUser.objects.filter(
+                username=normalize_login(inst.full_name), role="student"
+            ).first()
 
+        full_name = (self.data.get("full_name") or "").strip()
+        phone = (self.data.get("phone") or "").strip()
+        if full_name and phone:
+            row = models.Student.objects.filter(
+                full_name__iexact=full_name, phone=phone, user__isnull=False
+            ).select_related("user").first()
+            return row.user if row else None
+        return None
+
+    def clean(self):
+        data = super().clean()
+        full_name = (data.get("full_name") or "").strip()
+        if not full_name:
+            return data
+
+        login = normalize_login(data.get("login") or full_name)
+        data["login"] = login
+
+        self._own_user = self._find_own_user()
+        clash = models.BaseUser.objects.filter(username=login)
+        if self._own_user:
+            clash = clash.exclude(pk=self._own_user.pk)
+        if clash.exists():
+            self.add_error("login", "Bu login band. Oxiriga raqam qo'shing (masalan: %s2)." % login)
+        return data
+
+    @transaction.atomic
+    def _sync_account(self, student):
+        login = self.cleaned_data["login"]
+        password = (self.cleaned_data.get("password") or "").strip()
+        user = self._own_user
+        created = user is None
+
+        if created:
+            user = models.BaseUser(role="student", must_change_credentials=True)
+            password = password or student.full_name
+
+        password = normalize_login(password)
+
+        user.username = login
+        user.first_name = student.full_name[:150]
+        user.role = "student"
+        user.is_active = True
+
+        # parol bo'sh bo'lsa (tahrirda) o'zgarmaydi
+        if password and (created or password != decrypt_password(user.plain_password_enc)):
+            user.set_password(password)
+            user.plain_password_enc = encrypt_password(password)
+
+        user.save()
+        if student.user_id != user.pk:
+            student.user = user
+            student.save(update_fields=["user"])
+
+    def save(self, commit=True):
+        student = super().save(commit=commit)
+        if commit:
+            self._sync_account(student)
+        else:
+            original = self.save_m2m
+
+            def save_m2m():
+                original()
+                self._sync_account(student)
+
+            self.save_m2m = save_m2m
+        return student
+    
 class PaymentForm(forms.ModelForm):
     class Meta:
         model = models.Payment

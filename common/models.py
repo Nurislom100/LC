@@ -9,24 +9,41 @@ from django.conf import settings
 from datetime import timedelta
 from django.utils import timezone
 import os
-import fitz  # pip install pymupdf
+import pymupdf  # pip install pymupdf
 from django.core.files.base import ContentFile
 
-
-
+from helpers.credentials import encrypt_password, decrypt_password, normalize_login
 
 
 class BaseUser(AbstractUser):
     ROLE_CHOICES = [
-        ('manager', 'Manager'),
-        ('teacher', 'Teacher'),
-        ('reception', 'Reception'),
-        ('accountant', 'Accountant'),
+        ('manager', 'Manager'), ('teacher', 'Teacher'),
+        ('reception', 'Reception'), ('accountant', 'Accountant'),
+        ('student', 'Student'),                      # YANGI
     ]
     role = models.CharField(max_length=20, choices=ROLE_CHOICES, blank=True, null=True)
+    enc_password = models.TextField(blank=True, default="")          # YANGI
+    credentials_updated = models.BooleanField(default=False)         # YANGI: birinchi kirish eslatmasi
+    plain_password_enc = models.TextField(blank=True, default="")
+    must_change_credentials = models.BooleanField(default=False)
 
-    def __str__(self):
-        return f"{self.username} ({self.role})"
+    def set_credentials(self, username, raw_password):
+        """O'quvchi uchun login/parolni saqlaydi (hash + shifrlangan nusxa)"""
+        self.username = normalize_login(username)
+        raw_password = normalize_login(raw_password)
+        self.set_password(raw_password)
+        self.enc_password = encrypt_password(raw_password)
+        self.save()
+
+    def get_plain_password(self):
+        return decrypt_password(self.enc_password)
+
+class Student(BaseModel):
+    ...
+    user = models.ForeignKey(                                          # YANGI
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+        null=True, blank=True, related_name="student_profiles",
+    )
     
 class Informations(models.Model):
     VILOYAT_CHOICES = [
@@ -59,6 +76,28 @@ class Informations(models.Model):
 
     def __str__(self):
         return self.tg_admin
+
+    @staticmethod
+    def _build_url(value, base):
+        """Username yoki to'liq link kelsa ham to'g'ri link qaytaradi."""
+        value = (value or "").strip()
+        if not value:
+            return ""
+        if value.startswith(("http://", "https://")):
+            return value
+        return base + value.lstrip("@/")
+
+    @property
+    def tg_admin_url(self):
+        return self._build_url(self.tg_admin, "https://t.me/")
+
+    @property
+    def tg_channel_url(self):
+        return self._build_url(self.tg_channel, "https://t.me/")
+
+    @property
+    def instagram_url(self):
+        return self._build_url(self.instagram, "https://www.instagram.com/")
 
 
 class Teacher(BaseModel):
@@ -315,47 +354,14 @@ class Student(BaseModel):
     balance = models.IntegerField(_("balance"))
     date_joined = models.DateField(_("joined"), null=True, blank=True,  default=date.today)
     status = models.CharField(_("status"), max_length=256, choices=status_choices, default="Active")
-
+    user = models.ForeignKey(
+    "common.BaseUser", null=True, blank=True,
+    on_delete=models.SET_NULL, related_name="student_rows",
+    )
     class Meta:
         db_table = "students"
         verbose_name = _("student")
         verbose_name_plural = _("students")
-
-    def __str__(self):
-        return self.full_name
-
-
-class Attendance(models.Model):
-    student = models.ForeignKey(Student, on_delete=models.CASCADE, related_name="attendances", null=True, blank=True)
-    group = models.ForeignKey(Group, on_delete=models.CASCADE, related_name="attendances", null=True, blank=True)
-    date_time = models.DateField()
-    is_present = models.BooleanField(blank=True , null=True)
-
-    class Meta:
-        unique_together = ("student","group","date_time") 
-        ordering = ["-date_time"]
-
-    def __str__(self):
-        return f"{self.student.full_name} - {self.date_time} - {'Bor' if self.is_present else 'Yo‘q'}"
-
-class Lead(BaseModel):
-    status_choices = [
-        (_("Request"), _("Request")),
-        (_("Trial"), _("Trial")),
-        (_("In group"), _("In group")),
-    ]
-    full_name = models.CharField(_("full name"), max_length=256)
-    birth_date = models.DateField(_("birth date"))
-    phone = models.CharField(_("phone"), max_length=256)
-    address = models.CharField(_("address"), max_length=256)
-    interested_course = models.ForeignKey("common.Course", on_delete=models.SET_NULL, verbose_name="interested course", related_name="leads", null=True) 
-    status = models.CharField(_("status"), max_length=256, choices=status_choices)
-    date_joined = models.DateField(_("joined"), null=True, blank=True,  default=date.today)
-
-    class Meta:
-        db_table = "leads"
-        verbose_name = _("lead")
-        verbose_name_plural = _("leads")
 
     def __str__(self):
         return self.full_name
@@ -413,6 +419,45 @@ class Payment(models.Model):
 
     def __str__(self):
         return f"{self.student}"
+
+
+class Attendance(models.Model):
+    student = models.ForeignKey(Student, on_delete=models.CASCADE, related_name="attendances", null=True, blank=True)
+    group = models.ForeignKey(Group, on_delete=models.CASCADE, related_name="attendances", null=True, blank=True)
+    date_time = models.DateField()
+    is_present = models.BooleanField(blank=True , null=True)
+
+    class Meta:
+        unique_together = ("student","group","date_time") 
+        ordering = ["-date_time"]
+
+    def __str__(self):
+        return f"{self.student.full_name} - {self.date_time} - {'Bor' if self.is_present else 'Yo‘q'}"
+
+class Lead(BaseModel):
+    status_choices = [
+        (_("Request"), _("Request")),
+        (_("Trial"), _("Trial")),
+        (_("In group"), _("In group")),
+    ]
+    full_name = models.CharField(_("full name"), max_length=256)
+    birth_date = models.DateField(_("birth date"))
+    phone = models.CharField(_("phone"), max_length=256)
+    address = models.CharField(_("address"), max_length=256)
+    interested_course = models.ForeignKey("common.Course", on_delete=models.SET_NULL, verbose_name="interested course", related_name="leads", null=True) 
+    status = models.CharField(_("status"), max_length=256, choices=status_choices)
+    date_joined = models.DateField(_("joined"), null=True, blank=True,  default=date.today)
+
+    class Meta:
+        db_table = "leads"
+        verbose_name = _("lead")
+        verbose_name_plural = _("leads")
+
+    def __str__(self):
+        return self.full_name
+
+
+
 
 class Grade(models.Model):
     student = models.ForeignKey(Student, on_delete=models.CASCADE)

@@ -1,5 +1,7 @@
 from django.shortcuts import render ,get_object_or_404 , redirect
 from django.views import View
+from django.db.models import Q, Sum, F, Case, When, Value, CharField
+from django.db.models.functions import Coalesce
 from common.views import BaseCVListView
 from django.db.models import Q, Exists, OuterRef
 from django.contrib.auth.decorators import login_required
@@ -77,21 +79,25 @@ class HomeView(TemplateView):
         ).count()
         
         leads_diff = current_leads - prev_leads
+
+        alldebtors_count = models.Payment.objects.filter(debt__gt=0).values('student').distinct().count()
+        # YANGI: umumiy qarzdorlik summasi
+        total_debt = models.Payment.objects.filter(debt__gt=0).aggregate(total=Sum('debt'))['total'] or 0
         
         # SINOV DARSLARI
-        current_trials = models.Lead.objects.filter(
-            status='Trial',
-            date_joined__gte=month_start,
-            date_joined__lt=month_end
-        ).count()
+        # current_trials = models.Lead.objects.filter(
+        #     status='Trial',
+        #     date_joined__gte=month_start,
+        #     date_joined__lt=month_end
+        # ).count()
         
-        prev_trials = models.Lead.objects.filter(
-            status='Trail',
-            created_at__gte=prev_month_start,
-            created_at__lt=prev_month_end
-        ).count()
+        # prev_trials = models.Lead.objects.filter(
+        #     status='Trail',
+        #     created_at__gte=prev_month_start,
+        #     created_at__lt=prev_month_end
+        # ).count()
         
-        trials_diff = current_trials - prev_trials
+        # trials_diff = current_trials - prev_trials
 
         current_request = models.Lead.objects.filter(
             status='Request',
@@ -131,7 +137,8 @@ class HomeView(TemplateView):
         
         # QARZDORLAR
         debtors_count = models.Payment.objects.filter(debt__gt=0).values('student').distinct().count()
-
+        group_count = models.Group.objects.filter(status="Active").count()
+        teacher_count = models.Teacher.objects.filter(status="Active").count()
         # ============================================
         # CHART MA'LUMOTLARI
         # ============================================
@@ -218,10 +225,10 @@ class HomeView(TemplateView):
             'leads_diff': leads_diff,
             'leads_diff_abs': abs(leads_diff),
             
-            # Sinov darslari
-            'trials_count': current_trials,
-            'trials_diff': trials_diff,
-            'trials_diff_abs': abs(trials_diff),
+            # # Sinov darslari
+            # 'trials_count': current_trials,
+            # 'trials_diff': trials_diff,
+            # 'trials_diff_abs': abs(trials_diff),
 
             # Request
             'Request_count': current_request,
@@ -234,8 +241,12 @@ class HomeView(TemplateView):
             
             # Boshqalar
             'payments_count': payments_count,
+            'alldebtors_count': alldebtors_count,
+            'total_debt': total_debt,
             'frozen_count': frozen_count,
             'debtors_count': debtors_count,
+            'group_count': group_count,
+            'teacher_count': teacher_count,
             
             # CHART MA'LUMOTLARI
             'chart_data': chart_data,
@@ -246,6 +257,26 @@ class HomeView(TemplateView):
             'available_years': [year - i for i in range(5)],
         })
         
+        return context
+
+
+class DebtorsView(TemplateView):
+    template_name = "base/debtors.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+
+        debtors = list(
+            models.Student.objects
+            .filter(payments__debt__gt=0)
+            .annotate(total_debt=Sum('payments__debt'))
+            .select_related('group')
+            .order_by('-total_debt', 'full_name')
+        )
+
+        context['debtors'] = debtors
+        context['debtors_count'] = len(debtors)
+        context['total_debt'] = sum(d.total_debt for d in debtors)
         return context
 
 
@@ -490,7 +521,8 @@ def group_debtors_view(request, group_id):
     })
 
 def information_view(request):
-    info, created = Informations.objects.get_or_create(id=1)
+    # info, created = Informations.objects.get_or_create(id=1)
+    info = Informations.objects.first() or Informations.objects.create()
 
     if request.method == "POST":
         form = InformationsForm(request.POST, request.FILES, instance=info)
@@ -754,28 +786,72 @@ class StudentListView(ManagerPassesTestMixin, ListView):
     template_name = "manager/student/list.html"
     context_object_name = "objects"
     paginate_by = 10
-
+ 
     def get_queryset(self):
-        queryset = models.Student.objects.filter(status="Active").order_by("id")
-        search = self.request.GET.get("search")
-        group_id = self.request.GET.get("group")
-
-        # Search filter
-        if search:
-            queryset = queryset.filter(full_name__icontains=search)
-
-        # Group filter
-        if group_id:
-            queryset = queryset.filter(group_id=group_id)
-
-        return queryset
-
+         today = date.today()
+ 
+         # Tanlangan yil va oy (bo'sh bo'lsa joriy oy)
+         try:
+             year = int(self.request.GET.get("year", today.year))
+             month = int(self.request.GET.get("month", today.month))
+         except ValueError:
+             year, month = today.year, today.month
+         if not 1 <= month <= 12:
+             month = today.month
+ 
+         queryset = (
+             models.Student.objects.filter(status="Active")
+             .select_related("group")
+             .annotate(
+                 paid_this_month=Coalesce(
+                     Sum(
+                         "payments__amount",
+                         filter=Q(
+                             payments__date__year=year,
+                             payments__date__month=month,
+                         ),
+                     ),
+                     Value(0),
+                 )
+             )
+             .annotate(
+                 pay_state=Case(
+                     When(paid_this_month__gte=F("group__price"), then=Value("paid")),
+                     When(paid_this_month__gt=0, then=Value("partial")),
+                     default=Value("unpaid"),
+                     output_field=CharField(),
+                 )
+             )
+             .order_by("id")
+         )
+ 
+         search = self.request.GET.get("search")
+         group_id = self.request.GET.get("group")
+ 
+         if search:
+             queryset = queryset.filter(full_name__icontains=search)
+ 
+         if group_id:
+             queryset = queryset.filter(group_id=group_id)
+ 
+         return queryset
+ 
     def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        context['groups'] = models.Group.objects.all()
-        context['search'] = self.request.GET.get("search", "")
-        context['group_id'] = self.request.GET.get("group", "")
-        return context
+         context = super().get_context_data(**kwargs)
+         today = date.today()
+         try:
+             selected_year = int(self.request.GET.get("year", today.year))
+             selected_month = int(self.request.GET.get("month", today.month))
+         except ValueError:
+             selected_year, selected_month = today.year, today.month
+ 
+         context['groups'] = models.Group.objects.all()
+         context['search'] = self.request.GET.get("search", "")
+         context['group_id'] = self.request.GET.get("group", "")
+         context['selected_year'] = selected_year
+         context['selected_month'] = selected_month
+         context['years'] = list(range(today.year - 3, today.year + 2))
+         return context
 
 class StudentCreateView(CreateView):
     model = models.Student
@@ -805,14 +881,16 @@ class StudentDeleteView(DeleteView):
 class UserListView(ListView):
     model = models.BaseUser
     template_name = "manager/user/list.html"
-    context_object_name = "objects"  
+    context_object_name = "objects"
     paginate_by = 10
 
-
-    def get_form_kwargs(self):
-        kwargs = super().get_form_kwargs()
-        kwargs['request'] = self.request  
-        return kwargs
+    def get_queryset(self):
+        # O'quvchi akkauntlari bu ro'yxatda chiqmaydi (ular Reception orqali boshqariladi)
+        return (
+            models.BaseUser.objects
+            .exclude(role="student")
+            .order_by("id")   # paginatsiya uchun tartib aniq bo'lishi kerak
+        )
 
 class UserCreateView(CreateView):
     model = models.BaseUser

@@ -22,3 +22,4 @@ python-decouple==3.8
 qrcode[pil]
 tzdata
 cryptography
+pymupdf

@@ -8,7 +8,7 @@ import logging
 import re
 from datetime import datetime
 
-from aiogram import Bot, Dispatcher, F, Router
+from aiogram import BaseMiddleware, Bot, Dispatcher, F, Router
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
 from aiogram.exceptions import TelegramBadRequest, TelegramForbiddenError
@@ -36,6 +36,9 @@ from .texts import fmt_days, month_label, t
 log = logging.getLogger(__name__)
 router = Router()
 
+# Majburiy obuna kanali (o'zingiznikini yozing)
+BOT_CHANNEL = "@Fonus_eduaction"
+INSTAGRAM_URL = "https://www.instagram.com/fonus_academy"
 
 # ------------------------------------------------------------------ yordamchilar
 def _wrap(func):
@@ -526,9 +529,86 @@ async def fallback(message: Message):
         await show_menu(message, user)
 
 
+# ------------------------------------------------------------------ majburiy obuna
+SUB_TEXTS = {
+    "uz": ("Botdan foydalanish uchun kanalimizga obuna bo'ling:",
+           "📢 Obuna bo'lish", "✅ Tekshirish", "Siz hali obuna bo'lmadingiz ❌"),
+    "ru": ("Чтобы пользоваться ботом, подпишитесь на наш канал:",
+           "📢 Подписаться", "✅ Проверить", "Вы ещё не подписались ❌"),
+    "en": ("Please subscribe to our channel to use the bot:",
+           "📢 Subscribe", "✅ Check", "You haven't subscribed yet ❌"),
+}
+
+
+async def is_subscribed(bot: Bot, user_id):
+    try:
+        member = await bot.get_chat_member(BOT_CHANNEL, user_id)
+    except (TelegramBadRequest, TelegramForbiddenError) as exc:
+        log.error("Obunani tekshirib bo'lmadi: %s", exc)
+        return True  # sozlamada xato bo'lsa, bot hammaga yopilib qolmasin
+    if member.status == "restricted":
+        return member.is_member
+    return member.status in ("creator", "administrator", "member")
+
+
+def sub_kb(lang):
+    _, join, check, _ = SUB_TEXTS[lang]
+    url = f"https://t.me/{BOT_CHANNEL.lstrip('@')}"
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text=join, url=url)],
+            [InlineKeyboardButton(text="📸 Instagram", url=INSTAGRAM_URL)],
+            [InlineKeyboardButton(text=check, callback_data="check_sub")],
+        ]
+    )
+
+async def user_lang(tg_id):
+    user = await db(services.get_bot_user, tg_id)
+    lang = user.lang if user else "uz"
+    return (lang if lang in SUB_TEXTS else "uz"), user
+
+
+class SubscriptionMiddleware(BaseMiddleware):
+    async def __call__(self, handler, event, data):
+        is_cb = isinstance(event, CallbackQuery)
+        # "Tekshirish" tugmasi va menejer taklif havolasi o'tkazib yuboriladi
+        if is_cb and event.data == "check_sub":
+            return await handler(event, data)
+        if not is_cb and (event.text or "").startswith("/start mgr_"):
+            return await handler(event, data)
+
+        lang, user = await user_lang(event.from_user.id)
+        if (user and user.is_manager) or await is_subscribed(data["bot"], event.from_user.id):
+            return await handler(event, data)
+
+        if is_cb:
+            await event.answer()
+        msg = event.message if is_cb else event
+        await msg.answer(SUB_TEXTS[lang][0], reply_markup=sub_kb(lang))
+
+
+@router.callback_query(F.data == "check_sub")
+async def check_sub(cb: CallbackQuery):
+    lang, user = await user_lang(cb.from_user.id)
+    if not await is_subscribed(cb.bot, cb.from_user.id):
+        await cb.answer(SUB_TEXTS[lang][3], show_alert=True)
+        return
+    await cb.answer("✅")
+    try:
+        await cb.message.delete()
+    except TelegramBadRequest:
+        pass
+    if user and user.is_registered:
+        await show_menu(cb.message, user, greeting=True)
+    else:
+        await cb.message.answer(t("uz", "choose_lang"), reply_markup=lang_kb())
+
+
 # ------------------------------------------------------------------ ishga tushirish
 def build_dispatcher():
     dp = Dispatcher(storage=MemoryStorage())
+    dp.message.outer_middleware(SubscriptionMiddleware())
+    dp.callback_query.outer_middleware(SubscriptionMiddleware())
     dp.include_router(router)
     return dp
 
